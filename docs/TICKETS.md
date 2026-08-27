@@ -54,21 +54,21 @@
 
 | ID | Phase | Pri | Status | Title | Notes / acceptance |
 |----|:-----:|:---:|:------:|-------|--------------------|
-| BE-001 | 0 | P0 | TODO | Scaffold FastAPI service | Config, health check, structured logging, pytest, OpenAPI on. |
-| BE-002 | 0 | P0 | TODO | Postgres schema + migrations | `users`, `questions`, `daily_puzzles`, `plays/guesses`, `stats`, `categories`. Alembic. |
-| BE-003 | 0 | P0 | TODO | Seed loader | Import **Open Trivia DB** (CC BY-SA 4.0, attribution in footer) + curated set; tag categories. |
-| BE-004 | 0 | P0 | TODO | Daily puzzle selector | Deterministic pick per UTC date; one `daily_puzzles` row; never repeats a used question. |
-| BE-005 | 0 | P0 | TODO | Answer normalization + match engine | **Case-insensitive**; punctuation + leading articles pre-filled (never judged); spaces pre-filled; derive core-letter char-count. Unit-tested. |
-| BE-006 | 0 | P0 | TODO | Guess evaluation endpoint | Server-authoritative per-letter 🟩/🟨/⬜; **guess 1 = fuzzy/synonym match**; never leaks answer; enforce per-guess input rules. |
-| BE-007 | 0 | P0 | TODO | Game session/state API | Start/resume today's game, submit guess, return clues at g3–5, 5-guess cap, idempotent per user/day. |
-| BE-008 | 0 | P0 | TODO | Local auth (email/pw + JWT) | argon2/bcrypt hashing, signup/login/refresh, guest→account merge. |
-| BE-009 | 0 | P0 | TODO | Stats & streak service | Update on completion; streak resets on missed UTC day; guess distribution. |
-| BE-010 | 0 | P1 | TODO | Anti-cheat basics | Answer never sent to client; rate-limit guesses; server-side length validation. |
+| BE-001 | 0 | P0 | REVIEW | Scaffold FastAPI service | Config, health check, structured logging, pytest, OpenAPI on. |
+| BE-002 | 0 | P0 | REVIEW | Postgres schema + migrations | `users`, `questions`, `daily_puzzles`, `plays/guesses`, `stats`, `categories`. Alembic. |
+| BE-003 | 0 | P0 | REVIEW | Seed loader | Import **Open Trivia DB** (CC BY-SA 4.0, attribution in footer) + curated set; tag categories. |
+| BE-004 | 0 | P0 | REVIEW | Daily puzzle selector | Deterministic pick per UTC date; one `daily_puzzles` row; never repeats a used question. |
+| BE-005 | 0 | P0 | REVIEW | Answer normalization + match engine | **Case-insensitive**; punctuation + leading articles pre-filled (never judged); spaces pre-filled; derive core-letter char-count. Unit-tested. |
+| BE-006 | 0 | P0 | REVIEW | Guess evaluation endpoint | Server-authoritative per-letter 🟩/🟨/⬜; **guess 1 = fuzzy/synonym match**; never leaks answer; enforce per-guess input rules. |
+| BE-007 | 0 | P0 | REVIEW | Game session/state API | Start/resume today's game, submit guess, return clues at g3–5, 5-guess cap, idempotent per user/day. |
+| BE-008 | 0 | P0 | REVIEW | Local auth (email/pw + JWT) | argon2/bcrypt hashing, signup/login/refresh, guest→account merge. |
+| BE-009 | 0 | P0 | REVIEW | Stats & streak service | Update on completion; streak resets on missed UTC day; guess distribution. |
+| BE-010 | 0 | P1 | REVIEW | Anti-cheat basics | Answer never sent to client; rate-limit guesses; server-side length validation. |
 | BE-012 | 1 | P1 | TODO | 12-factor config + portability | Env-only config (works on Render now, ECS later); DB via connection-string secret; storage via S3-compatible client (R2 now → S3 later); CORS for the SPA origin. |
-| BE-013 | 2 | P1 | TODO | Extra/practice game endpoints | Non-daily sessions; **separate stats**, never affect daily streak. |
+| BE-013 | 2 | P1 | REVIEW | Extra/practice game endpoints | Non-daily sessions; **separate stats**, never affect daily streak. |
 | BE-014 | 2 | P1 | TODO | Category opt-in + allow-repeats logic | Filter pool by user prefs; respect repeats flag in selection. |
-| BE-015 | 2 | P2 | TODO | Profile & preferences API | Read/write settings; display-name for leaderboards. |
-| BE-016 | 3 | P2 | TODO | Topic request + voting API | Free-form request → **fuzzy-match to poll (vote) → else new choice**; poll capped at **5 global choices**; 1 vote/user/option; status transitions; admin actions. |
+| BE-015 | 2 | P2 | REVIEW | Profile & preferences API | Read/write settings; display-name for leaderboards. |
+| BE-016 | 3 | P2 | REVIEW | Topic request + voting API | Free-form request → **fuzzy-match to poll (vote) → else new choice**; poll capped at **5 global choices**; 1 vote/user/option; status transitions; admin actions. |
 | BE-017 | 3 | P2 | TODO | Moderation/QA gate API | Queue generated questions for review; approve→publish; audit trail. |
 | BE-021 | 3 | P1 | TODO | Admin roles + topic approval | Admin flag on users; allow/deny topic requests; **admin approval required before a topic enters the scrape pipeline**; audit log. Gates PIPE-002. |
 | BE-018 | 4 | P2 | TODO | Leaderboard queries | Materialized/aggregated; opt-in only; cache. |
