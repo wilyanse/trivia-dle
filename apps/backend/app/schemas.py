@@ -56,6 +56,42 @@ class GuessRequest(BaseModel):
     guess: str = Field(..., min_length=1, max_length=255)
 
 
+# ----------------------------------------------------------------------- practice
+class PracticeStartRequest(BaseModel):
+    category: str | None = Field(default=None, max_length=120)
+    # Overrides the caller's stored `allow_repeats` preference when provided.
+    allow_repeats: bool | None = None
+
+
+class PracticeState(BaseModel):
+    """Full state of one practice game. Same shape as DailyState (so the FE reuses its
+    board rendering) minus the daily-only fields, plus an opaque `session_id`. The
+    answer's letters are NEVER present here until the game is over (won or lost)."""
+
+    session_id: str
+    question: str
+    category: str | None = None
+    difficulty: str | None = None
+    status: GameStatus
+    guess_number: int = Field(..., description="Next guess to play (1..5), clamped at 5 when done")
+    guesses_allowed: int = 5
+    guesses_remaining: int
+
+    # Grid structure — revealed only AFTER guess 1 (null before).
+    word_count: int | None = None
+    lens: list[int] | None = None
+    article: str | None = None
+    word_templates: list[str] | None = None
+
+    clues: list[str] = Field(default_factory=list, description="Clues unlocked so far")
+    guesses: list[GuessView] = Field(default_factory=list)
+
+    # Populated only on terminal status.
+    answer: str | None = None
+
+    attribution: str | None = None
+
+
 # --------------------------------------------------------------------------- auth
 class SignupRequest(BaseModel):
     email: EmailStr
@@ -113,6 +149,51 @@ class HealthResponse(BaseModel):
     status: str = "ok"
     service: str
     version: str
+
+
+# ---------------------------------------------------------------- profile (BE-015)
+class MeView(BaseModel):
+    id: int
+    email: str | None = None
+    display_name: str | None = None
+    is_guest: bool
+    allow_repeats: bool
+    categories: list[str] = Field(
+        default_factory=list, description="Opted-in category names (empty = all categories)"
+    )
+
+
+class MeUpdateRequest(BaseModel):
+    display_name: str | None = Field(default=None, max_length=80)
+    allow_repeats: bool | None = None
+    # Full replacement of the opt-in set when provided (category names).
+    categories: list[str] | None = None
+
+
+class CategoryView(BaseModel):
+    name: str
+    count: int
+
+
+# ----------------------------------------------------------------- topics (BE-016)
+TopicStatus = Literal["queued", "generating", "live"]
+
+
+class TopicRequest(BaseModel):
+    text: str = Field(..., min_length=1, max_length=120)
+
+
+class TopicOptionView(BaseModel):
+    id: int
+    name: str
+    votes: int
+    status: TopicStatus
+    voted: bool = False
+
+
+class TopicPollView(BaseModel):
+    poll: list[TopicOptionView] = Field(default_factory=list)
+    total_votes: int
 
 
 TokenResponse.model_rebuild()

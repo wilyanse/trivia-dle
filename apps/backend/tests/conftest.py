@@ -48,6 +48,12 @@ def _clean_gameplay():
     guess_limiter.reset()
     with SessionLocal() as db:
         for model in (
+            models.TopicVote,
+            models.TopicOption,
+            models.PracticeGuess,
+            models.PracticePlay,
+            models.PracticeStats,
+            models.UserCategory,
             models.Guess,
             models.Play,
             models.Stats,

@@ -386,6 +386,32 @@ consider API Gateway HTTP API instead of ALB if backend stays small.
   game (SPA shows a "waking up" state), and document levers: disable `SEED_ON_STARTUP`
   after first deploy, or an external keep-warm ping. The real fixes (paid tier / AWS)
   stay demand-triggered.
+- **2026-08-27** — _(BE-013 Practice)_ **Practice = separate tables, not a `mode` flag.**
+  New `practice_plays` / `practice_guesses` / `practice_stats` tables keep the daily
+  invariants (unique play per user/day, streak join) untouched and make it structurally
+  impossible for practice results to reach the daily streak. Practice reuses the daily
+  `app/game/*` engine and reveal rules verbatim (grading parity). `PracticeState` mirrors
+  `DailyState` minus the daily-only fields, plus an **opaque `session_id`** (a
+  `secrets.token_urlsafe` token, so sessions are non-enumerable). Practice requires an
+  identity (guest token fine) and is **not** gated on the daily being finished — the FE
+  keeps that as a UI-only gate. Selection filters by category and, when
+  `allow_repeats=false`, excludes already-played questions but **falls back to the full
+  pool** rather than dead-ending. _Resolves open question #4._
+- **2026-08-27** — _(BE-015 Prefs)_ **Profile & preferences API.** `users.allow_repeats`
+  (bool) plus a `user_categories` opt-in join table (empty set = all categories).
+  `GET/PATCH /api/me` are auth-only (401 for anon, like `/api/stats`); `PATCH` is a partial
+  update and replaces the whole opt-in set when `categories` is sent (unknown names dropped
+  silently so a stale FE list can't 500). `GET /api/categories` is **public** and returns
+  every seeded category with its live active-question count.
+- **2026-08-27** — _(BE-016 Topics)_ **Topic request + voting API.** A single **global**
+  poll of at most **5** choices. `POST /api/topics` fuzzy-matches the request to an existing
+  option (loose-normalized equality → containment → small Levenshtein) — a match casts the
+  caller's vote; no match creates a new choice **iff** the poll has room, else **409**.
+  **1 vote per user per option** (`topic_votes` unique constraint); `POST`/`DELETE
+  /api/topics/{id}/vote` toggle it. Voting requires a **real account** — a guest token is
+  rejected with **403** (anti-brigade), anon with **401**; reads are public with
+  `voted=false` when not signed in. Option status is `queued|generating|live` (admin
+  promotion is BE-021, out of scope here).
 
 ---
 
@@ -435,6 +461,10 @@ _Append status changes here (newest at bottom). Format:
 - 2026-08-27 · OPS-022 · REVIEW · Neon: runbook + migrations run in CD (alembic upgrade head) + nightly pg_dump backup workflow (PG-16 client, 14-day artifact, restore documented). Needs operator to create the Neon DB + set the DATABASE_URL secret.
 - 2026-08-27 · OPS-023 · REVIEW · Free CD (.github/workflows/deploy.yml) on merge to main: secret-guarded → migrate (Neon) → Render deploy hook. Skips cleanly until DATABASE_URL + RENDER_DEPLOY_HOOK_URL are set. Frontend→Pages deferred (OPS-020).
 - 2026-08-27 · OPS-024 · REVIEW · Portability guardrails: scripts/check-portability.sh (pre-commit + CI, passing) enforces plain-Postgres / one-Dockerfile-per-service / 12-factor / S3-seam; added app/storage.py S3-compatible abstraction (lazy boto3, R2↔S3 by config) + storage extra. docs/portability.md.
+- 2026-08-27 · BE-013 · REVIEW · Practice endpoints: POST /api/practice, POST /api/practice/{session_id}/guess, GET /api/practice/{session_id}. Separate practice_plays/guesses/stats tables; reuses the daily grading + reveal rules (parity); opaque session token; category filter + allow_repeats with graceful fallback; never touches the daily streak.
+- 2026-08-27 · BE-015 · REVIEW · Profile & preferences API: GET/PATCH /api/me (auth-only) with display_name, allow_repeats, and category opt-in (user_categories); public GET /api/categories with live question counts.
+- 2026-08-27 · BE-016 · REVIEW · Topic request + voting API: GET /api/topics (public), POST /api/topics (fuzzy-match=vote / else new choice, cap 5), POST+DELETE /api/topics/{id}/vote (1/user/option). Account-only voting (guest→403, anon→401); statuses queued|generating|live.
+- 2026-08-27 · BE-013/015/016 · REVIEW · Alembic 0002 migration added (practice + prefs + topics tables), openapi.json regenerated, 63 pytest tests pass (28 new). Unblocks FE-013/014/016. Ready for operator review.
 
 ---
 
