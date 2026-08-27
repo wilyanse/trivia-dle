@@ -1,0 +1,35 @@
+# OPS-021 — Render Blueprint for the backend (free web service).
+# Render builds the SAME portable image used everywhere from apps/backend/Dockerfile,
+# so the migration path to ECS Fargate arm64 later is a re-tag, not a rewrite.
+#
+# Setup: Render Dashboard -> New -> Blueprint -> point at this repo. Then set the
+# DATABASE_URL (Neon) and CORS_ORIGINS values (marked sync:false) in the dashboard.
+# Full runbook + cold-start notes: docs/deploy-free-tier.md.
+services:
+  - type: web
+    name: triviadle-api
+    runtime: docker
+    rootDir: apps/backend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    region: singapore # closest Render region to the eventual AWS ap-southeast-1
+    plan: free
+    healthCheckPath: /health
+    # CD (deploy.yml) runs migrations THEN pings the deploy hook, so Render must not
+    # auto-deploy on push ahead of the migration step.
+    autoDeploy: false
+    envVars:
+      - key: DATABASE_URL # Neon connection string — set in dashboard, never in repo
+        sync: false
+      - key: JWT_SECRET # strong secret, generated once and kept by Render
+        generateValue: true
+      - key: CORS_ORIGINS # the Cloudflare Pages origin(s) once the SPA is deployed
+        sync: false
+      - key: ENVIRONMENT
+        value: production
+      - key: LOG_JSON
+        value: "true"
+      # Seeding is idempotent. Leave true for the first deploy so the DB is playable;
+      # you may flip it to false afterward to trim cold-start time (docs explain).
+      - key: SEED_ON_STARTUP
+        value: "true"

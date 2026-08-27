@@ -359,6 +359,33 @@ consider API Gateway HTTP API instead of ALB if backend stays small.
   which exist yet in this branch. Per this README's append-only rule, backend decisions
   and ticket status are recorded **here** (the canonical tracker), and the backend now
   serves as the **reference implementation** of the mechanic for the frontend to mirror.
+- **2026-08-27** — **Deploy free-tier first, AWS on demand.** Two buckets of infra
+  work. The **free-tier bucket** ships now at **$0/mo** with no region lock-in:
+  SPA → **Cloudflare Pages**, API → **Render** free web service, Postgres → **Neon**,
+  CI/CD + nightly backup → **GitHub Actions**, object storage → **Cloudflare R2**. The
+  **AWS bucket** (Terraform/ECS/ALB/RDS/Cognito — the `MIG`/OPS-005…019 rows) is
+  **demand-triggered**, not built yet. The backend stays a portable container so the
+  same image later runs on ECS Fargate arm64. Runbook: `docs/deploy-free-tier.md`.
+- **2026-08-27** — **Monorepo tooling (OPS-001).** **npm workspaces** for the TS side
+  (aligning to the frontend's committed `package-lock.json` rather than the originally
+  proposed pnpm — one lockfile, and `.claude/launch.json` already drives `npm run dev`),
+  **uv** for Python, a root **Makefile** as the command surface, **pre-commit** hooks
+  (ruff + hygiene + portability), and **EditorConfig**.
+- **2026-08-27** — **CI/CD on GitHub Actions (OPS-004/023).** PRs run ruff-lint and
+  pytest as hard gates, with `ruff format`/mypy advisory and a multi-arch image build;
+  merge to `main` runs Alembic migrations against Neon **then** triggers the Render
+  deploy (so no image boots on an un-migrated schema). A nightly `pg_dump` job (OPS-022)
+  retains a 14-day backup artifact. CD is secret-gated and skips cleanly until wired.
+- **2026-08-27** — **Portability guardrails (OPS-024).** `scripts/check-portability.sh`
+  (pre-commit + CI) enforces: plain-Postgres only (no extensions / no PG-only dialect
+  types), one Dockerfile per service, 12-factor config (no committed secrets/DSNs), and
+  all object storage through the S3-compatible seam (`app/storage.py`) so **R2 ↔ S3 is
+  an endpoint swap**, never a code change. Details: `docs/portability.md`.
+- **2026-08-27** — **Render free-tier cold starts, accepted + mitigated.** Free web
+  services spin down after ~15 min idle (~30–60 s cold start). We accept it for a daily
+  game (SPA shows a "waking up" state), and document levers: disable `SEED_ON_STARTUP`
+  after first deploy, or an external keep-warm ping. The real fixes (paid tier / AWS)
+  stay demand-triggered.
 
 ---
 
@@ -399,3 +426,25 @@ _Append status changes here (newest at bottom). Format:
 - 2026-08-26 · BE-009 · REVIEW · Stats & streak service: updates on completion, resets on missed UTC day, guess distribution; GET /api/stats.
 - 2026-08-26 · BE-010 · REVIEW · Anti-cheat basics: answer withheld until terminal, server-side length validation, per-user sliding-window + per-play min-interval guess limits.
 - 2026-08-26 · BE-001…010 · REVIEW · `docker compose up` boots a migrated+seeded playable API on :8000; 35 pytest tests pass; OpenAPI published. Phase 0 backend complete (Cognito/pipeline out of scope). Ready for operator review.
+- 2026-08-27 · OPS-001 · REVIEW · Monorepo tooling: npm workspaces (root package.json), uv (.python-version, `make install`), enhanced root Makefile, .pre-commit-config.yaml (ruff + hygiene + portability), .editorconfig, expanded .gitignore. uv install + venv verified.
+- 2026-08-27 · OPS-002 · REVIEW · docker-compose local stack verified end-to-end on this branch: `make up` → migrated + seeded (14 curated + 8 OTDB) → guest auth → today's daily served, answer withheld. Vite dev service deferred to FE-001 (no apps/frontend yet).
+- 2026-08-27 · OPS-003 · REVIEW · Backend Dockerfile confirmed multi-arch: `docker buildx build --platform linux/amd64,linux/arm64` produces a 2-platform manifest list (amd64 for Render, arm64 for ECS/Graviton). Multi-stage, non-root, ECR-mirror base. Pipeline image deferred (services/pipeline not created yet).
+- 2026-08-27 · OPS-004 · REVIEW · CI (.github/workflows/ci.yml) on PR + push: ruff-lint + pytest as hard gates, ruff-format/mypy advisory, multi-arch image build, portability guardrails. Steps validated locally (35 tests pass, lint clean); runs on Actions once pushed. TS jobs deferred to FE-001.
+- 2026-08-27 · OPS-020 · BLOCKED · Cloudflare Pages deploy deferred — needs apps/frontend (FE-001). Intended shape (build/output + secrets) documented in docs/deploy-free-tier.md; CD has a placeholder deploy-frontend job.
+- 2026-08-27 · OPS-021 · REVIEW · Render Blueprint (render.yaml): Docker web service from apps/backend, /health check, singapore region, free plan, autoDeploy off (CD gates on migrations). Cold-start caveat documented + mitigated. Needs operator to create the Render service + set DATABASE_URL/CORS_ORIGINS.
+- 2026-08-27 · OPS-022 · REVIEW · Neon: runbook + migrations run in CD (alembic upgrade head) + nightly pg_dump backup workflow (PG-16 client, 14-day artifact, restore documented). Needs operator to create the Neon DB + set the DATABASE_URL secret.
+- 2026-08-27 · OPS-023 · REVIEW · Free CD (.github/workflows/deploy.yml) on merge to main: secret-guarded → migrate (Neon) → Render deploy hook. Skips cleanly until DATABASE_URL + RENDER_DEPLOY_HOOK_URL are set. Frontend→Pages deferred (OPS-020).
+- 2026-08-27 · OPS-024 · REVIEW · Portability guardrails: scripts/check-portability.sh (pre-commit + CI, passing) enforces plain-Postgres / one-Dockerfile-per-service / 12-factor / S3-seam; added app/storage.py S3-compatible abstraction (lazy boto3, R2↔S3 by config) + storage extra. docs/portability.md.
+
+---
+
+## 💸 Cost Changelog
+
+_Append every cost-affecting change here (newest at bottom). Format:
+`YYYY-MM-DD · ±$ · note`._
+
+- 2026-08-27 · $0/mo · **Free-tier deploy path introduced** (Cloudflare Pages + Render +
+  Neon + GitHub Actions CI/CD + nightly pg_dump + Cloudflare R2). Runs the app end-to-end
+  before any AWS spend. The Phase-1 AWS estimate (≈$49/mo, above) is now **demand-triggered**,
+  not the default path — nothing in the free-tier bucket incurs charges. Only non-free
+  levers, both deferred: Render paid tier (removes cold starts) and the AWS migration.

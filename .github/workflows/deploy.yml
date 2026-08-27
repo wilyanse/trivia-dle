@@ -1,0 +1,81 @@
+# OPS-023 — free CD. On merge to main: run DB migrations against Neon, then
+# trigger the Render deploy. Frontend -> Cloudflare Pages deploy lands with FE-001
+# (OPS-020, deferred). Safe before secrets exist: the guard job skips cleanly.
+#
+# Required repo secrets (Settings -> Secrets and variables -> Actions):
+#   DATABASE_URL           Neon connection string (direct, ?sslmode=require)
+#   RENDER_DEPLOY_HOOK_URL Render service -> Settings -> Deploy Hook
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-main
+  cancel-in-progress: false # never interrupt a migrate/deploy mid-flight
+
+permissions:
+  contents: read
+
+jobs:
+  guard:
+    name: check secrets configured
+    runs-on: ubuntu-latest
+    outputs:
+      configured: ${{ steps.check.outputs.configured }}
+    steps:
+      - id: check
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -n "$DATABASE_URL" ] && [ -n "$RENDER_DEPLOY_HOOK_URL" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Deploy secrets not set (DATABASE_URL / RENDER_DEPLOY_HOOK_URL). Skipping CD — see docs/deploy-free-tier.md."
+          fi
+
+  migrate:
+    name: DB migrate (Neon)
+    needs: guard
+    if: needs.guard.outputs.configured == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/backend
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - name: Install backend (alembic + driver)
+        run: |
+          uv venv --python 3.12
+          uv pip install -e .
+      - name: alembic upgrade head
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: uv run alembic upgrade head
+
+  deploy-backend:
+    name: Deploy backend (Render)
+    needs: [guard, migrate]
+    if: needs.guard.outputs.configured == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      # Migrations are applied first, so the new image never boots against an
+      # un-migrated schema. Render builds the image from apps/backend/Dockerfile.
+      - name: Trigger Render deploy hook
+        env:
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: |
+          code=$(curl -sS -o /dev/null -w '%{http_code}' -X POST "$HOOK")
+          echo "Render deploy hook responded: HTTP $code"
+          [ "$code" -ge 200 ] && [ "$code" -lt 300 ]
+
+  # deploy-frontend (OPS-020): Cloudflare Pages deploy — deferred until FE-001
+  # scaffolds apps/frontend. See docs/deploy-free-tier.md for the intended shape.

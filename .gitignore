@@ -1,1 +1,35 @@
 .claude
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+*.sqlite
+*.db
+
+# Node / pnpm
+node_modules/
+dist/
+.pnpm-store/
+
+# Env / secrets — never commit these
+.env
+.env.*
+!.env.example
+
+# Editors / OS
+.DS_Store
+*.swp
+.idea/
+.vscode/
+
+# Local DB backups produced by the pg_dump job (OPS-022)
+backups/
+*.dump
+*.sql.gz

@@ -1,0 +1,89 @@
+# OPS-004 — CI on every PR (and pushes to main): lint, type-check, test, build.
+# The frontend job (typecheck + build) is defined below once apps/frontend exists.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# Cancel superseded runs on the same ref to save free-tier minutes.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: backend · lint · types · test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/backend
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Set up Python + deps
+        run: |
+          uv venv --python 3.12
+          uv pip install -e ".[dev,storage]"
+
+      # Hard gate: lint must pass.
+      - name: Ruff lint
+        run: uv run ruff check .
+
+      # Advisory: the Phase-0 backend predates `ruff format`; enforced on changed
+      # files via pre-commit. Surface drift without blocking PRs.
+      - name: Ruff format (advisory)
+        continue-on-error: true
+        run: uv run ruff format --check .
+
+      # Advisory: this codebase wasn't written for strict typing (FastAPI/SQLAlchemy
+      # runtime magic). Surfaces signal without gating.
+      - name: mypy (advisory)
+        continue-on-error: true
+        run: uv run mypy app
+
+      # Hard gate: tests must pass. SQLite in-memory — no Postgres daemon needed.
+      - name: Pytest
+        env:
+          DATABASE_URL: "sqlite+pysqlite:///:memory:"
+        run: uv run pytest
+
+  portability:
+    name: portability guardrails (OPS-024)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run guardrails
+        run: ./scripts/check-portability.sh
+
+  docker-build:
+    name: backend image · multi-arch build (OPS-003)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # QEMU lets us build the arm64 image (ECS/Graviton target) on an amd64 runner.
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@v3
+
+      # Build BOTH arches to prove the single Dockerfile is portable:
+      # amd64 (Render now) + arm64 (ECS Fargate later). No push — build only.
+      - name: Build backend image (amd64 + arm64)
+        uses: docker/build-push-action@v6
+        with:
+          context: apps/backend
+          platforms: linux/amd64,linux/arm64
+          push: false
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

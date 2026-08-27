@@ -1,0 +1,40 @@
+# Pre-commit hooks (OPS-001). Install once: `pre-commit install` (or `make hooks`).
+# Runs the same lint/format the CI enforces, plus the portability guardrails (OPS-024).
+minimum_pre_commit_version: "3.5.0"
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: trailing-whitespace
+        exclude: '\.md$'
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-toml
+      - id: check-json
+        exclude: '^apps/backend/openapi\.json$'
+      - id: check-merge-conflict
+      - id: check-added-large-files
+        args: ["--maxkb=1024"]
+      - id: mixed-line-ending
+        args: ["--fix=lf"]
+
+  # Ruff — lint + format for the Python backend only.
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.6.9
+    hooks:
+      - id: ruff
+        args: ["--fix"]
+        files: '^apps/backend/'
+      - id: ruff-format
+        files: '^apps/backend/'
+
+  # Portability guardrails (OPS-024): plain-Postgres only, one Dockerfile per service,
+  # 12-factor config, S3-compatible storage swap. Fast, dependency-free grep checks.
+  - repo: local
+    hooks:
+      - id: portability-guardrails
+        name: portability guardrails (OPS-024)
+        entry: scripts/check-portability.sh
+        language: script
+        pass_filenames: false

@@ -1,0 +1,54 @@
+# OPS-022 — scheduled Postgres backup for Neon. Nightly pg_dump, retained as a
+# GitHub Actions artifact ($0 on free tier). Restore runbook: docs/deploy-free-tier.md.
+#
+# Required secret: DATABASE_URL (Neon DIRECT connection string, ?sslmode=require).
+name: DB Backup
+
+on:
+  schedule:
+    - cron: "17 3 * * *" # 03:17 UTC nightly (off-peak; avoids the top-of-hour rush)
+  workflow_dispatch: # allow manual backups on demand
+
+permissions:
+  contents: read
+
+jobs:
+  pg_dump:
+    name: pg_dump -> artifact
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check secret configured
+        id: check
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::notice::DATABASE_URL not set — no database to back up yet. Skipping."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      # pg_dump must match the server major version (Neon = PG 16). Run it from the
+      # official postgres:16 image so the client version is always correct, rather
+      # than depending on whatever the runner ships.
+      - name: pg_dump (PG 16 client)
+        if: steps.check.outputs.skip != 'true'
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          mkdir -p backups
+          ts=$(date -u +%Y%m%dT%H%M%SZ)
+          out="backups/triviadle-${ts}.sql.gz"
+          docker run --rm -e PGCONNECT_TIMEOUT=20 postgres:16-alpine \
+            pg_dump --no-owner --no-privileges --format=plain "$DATABASE_URL" \
+            | gzip -9 > "$out"
+          echo "Backup written: $out ($(du -h "$out" | cut -f1))"
+          # Fail if the dump is suspiciously empty (e.g. auth/connection silently failed).
+          test "$(gzip -dc "$out" | head -c 100 | wc -c)" -gt 0
+
+      - name: Upload backup artifact
+        if: steps.check.outputs.skip != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: pg-backup-${{ github.run_id }}
+          path: backups/*.sql.gz
+          retention-days: 14

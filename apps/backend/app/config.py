@@ -42,6 +42,15 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
     log_json: bool = True
 
+    # Object storage (OPS-024) — S3-compatible; R2 <-> S3 is an endpoint swap.
+    # Leave STORAGE_ENDPOINT_URL empty to use AWS S3's default endpoint.
+    # No consumer in Phase 0; the pipeline/backup features wire in via app/storage.py.
+    storage_bucket: str = ""
+    storage_endpoint_url: str = ""  # e.g. https://<acct>.r2.cloudflarestorage.com
+    storage_region: str = "auto"  # R2 uses "auto"; AWS uses e.g. ap-southeast-1
+    storage_access_key_id: str = ""
+    storage_secret_access_key: str = ""
+
     @property
     def cors_origin_list(self) -> list[str]:
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
