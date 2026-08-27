@@ -1,0 +1,52 @@
+"""12-factor configuration — everything comes from the environment.
+
+Local dev and Neon (production) both use PLAIN PostgreSQL; no host-locked
+extensions are assumed anywhere in the app.
+"""
+
+from __future__ import annotations
+
+from functools import lru_cache
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", env_prefix="", extra="ignore")
+
+    app_name: str = "Triviadle API"
+    environment: str = "development"
+
+    # Plain Postgres URL (SQLAlchemy form). SQLite is accepted for local/CI test runs.
+    database_url: str = "postgresql+psycopg2://triviadle:triviadle@localhost:5432/triviadle"
+
+    # Auth / JWT
+    jwt_secret: str = "dev-insecure-change-me"
+    jwt_algorithm: str = "HS256"
+    access_token_ttl_minutes: int = 30
+    refresh_token_ttl_days: int = 30
+    guest_token_ttl_days: int = 90
+
+    # CORS (comma-separated; "*" allows all — dev default)
+    cors_origins: str = "*"
+
+    # Anti-cheat / rate limiting
+    min_guess_interval_ms: int = 400
+    max_guesses_per_minute: int = 40
+
+    # Seeding
+    seed_on_startup: bool = True
+    otdb_fetch: bool = False  # best-effort live OTDB fetch; off by default (offline-safe)
+    otdb_fetch_amount: int = 40
+
+    log_level: str = "INFO"
+    log_json: bool = True
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

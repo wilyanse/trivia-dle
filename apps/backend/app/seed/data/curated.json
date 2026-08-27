@@ -1,0 +1,164 @@
+{
+  "_meta": {
+    "source": "curated",
+    "attribution": "Triviadle curated content",
+    "license": "Proprietary (project-owned)",
+    "notes": "Hand-written questions with three progressive clues each."
+  },
+  "questions": [
+    {
+      "external_id": "curated-great-barrier-reef",
+      "category": "Geography",
+      "difficulty": "easy",
+      "question": "What is the world's largest coral reef system, located off the coast of Queensland, Australia?",
+      "answer": "The Great Barrier Reef",
+      "accepted_answers": ["Great Barrier Reef"],
+      "clue_1": "It stretches over 2,300 km and is visible from space.",
+      "clue_2": "It lies in the Coral Sea off northeastern Australia.",
+      "clue_3": "Its name literally describes an enormous reef acting as a barrier."
+    },
+    {
+      "external_id": "curated-mona-lisa",
+      "category": "Art",
+      "difficulty": "easy",
+      "question": "Which Leonardo da Vinci portrait, famous for its enigmatic smile, hangs in the Louvre?",
+      "answer": "Mona Lisa",
+      "accepted_answers": ["La Gioconda", "La Joconde"],
+      "clue_1": "It is one of the most visited paintings in the world.",
+      "clue_2": "The sitter is believed to be Lisa Gherardini.",
+      "clue_3": "Its Italian nickname is 'La Gioconda'."
+    },
+    {
+      "external_id": "curated-mount-everest",
+      "category": "Geography",
+      "difficulty": "easy",
+      "question": "What is the highest mountain above sea level on Earth?",
+      "answer": "Mount Everest",
+      "accepted_answers": ["Everest", "Sagarmatha", "Chomolungma"],
+      "clue_1": "It sits on the border of Nepal and Tibet.",
+      "clue_2": "Its summit reaches about 8,849 metres.",
+      "clue_3": "It is named after a 19th-century British surveyor-general."
+    },
+    {
+      "external_id": "curated-eiffel-tower",
+      "category": "Landmarks",
+      "difficulty": "easy",
+      "question": "What wrought-iron lattice tower on the Champ de Mars is the most-visited paid monument in the world?",
+      "answer": "The Eiffel Tower",
+      "accepted_answers": ["Eiffel Tower", "La Tour Eiffel"],
+      "clue_1": "It was built for the 1889 World's Fair in Paris.",
+      "clue_2": "It is about 330 metres tall.",
+      "clue_3": "It is named for the engineer Gustave who designed it."
+    },
+    {
+      "external_id": "curated-shakespeare",
+      "category": "Literature",
+      "difficulty": "medium",
+      "question": "Which English playwright wrote 'Hamlet', 'Macbeth', and 'Romeo and Juliet'?",
+      "answer": "William Shakespeare",
+      "accepted_answers": ["Shakespeare"],
+      "clue_1": "He was born in Stratford-upon-Avon in 1564.",
+      "clue_2": "He is often called the Bard of Avon.",
+      "clue_3": "His first name is William."
+    },
+    {
+      "external_id": "curated-einstein",
+      "category": "Science",
+      "difficulty": "medium",
+      "question": "Which physicist developed the theory of relativity and the equation E=mc^2?",
+      "answer": "Albert Einstein",
+      "accepted_answers": ["Einstein"],
+      "clue_1": "He won the 1921 Nobel Prize in Physics.",
+      "clue_2": "He was born in Ulm, Germany, in 1879.",
+      "clue_3": "His first name is Albert."
+    },
+    {
+      "external_id": "curated-pacific-ocean",
+      "category": "Geography",
+      "difficulty": "easy",
+      "question": "What is the largest and deepest of Earth's oceans?",
+      "answer": "The Pacific Ocean",
+      "accepted_answers": ["Pacific Ocean", "Pacific"],
+      "clue_1": "It contains the Mariana Trench, the deepest point on Earth.",
+      "clue_2": "It separates Asia and Australia from the Americas.",
+      "clue_3": "Its name comes from a Latin word for 'peaceful'."
+    },
+    {
+      "external_id": "curated-da-vinci",
+      "category": "Art",
+      "difficulty": "medium",
+      "question": "Which Italian Renaissance polymath painted 'The Last Supper' and drew the 'Vitruvian Man'?",
+      "answer": "Leonardo da Vinci",
+      "accepted_answers": ["da Vinci", "Leonardo"],
+      "clue_1": "He was a painter, inventor, and anatomist.",
+      "clue_2": "He was born in the Tuscan town of Vinci in 1452.",
+      "clue_3": "His first name is Leonardo."
+    },
+    {
+      "external_id": "curated-great-wall",
+      "category": "Landmarks",
+      "difficulty": "medium",
+      "question": "What series of fortifications stretches thousands of kilometres across northern China?",
+      "answer": "The Great Wall of China",
+      "accepted_answers": ["Great Wall of China", "Great Wall"],
+      "clue_1": "It was built and rebuilt over many centuries by successive dynasties.",
+      "clue_2": "Much of the surviving structure dates to the Ming dynasty.",
+      "clue_3": "It is a 'great wall' guarding one specific country."
+    },
+    {
+      "external_id": "curated-mandela",
+      "category": "History",
+      "difficulty": "medium",
+      "question": "Who was the first democratically elected president of South Africa, in 1994?",
+      "answer": "Nelson Mandela",
+      "accepted_answers": ["Mandela", "Madiba"],
+      "clue_1": "He spent 27 years in prison before becoming president.",
+      "clue_2": "He shared the 1993 Nobel Peace Prize.",
+      "clue_3": "His clan name is Madiba."
+    },
+    {
+      "external_id": "curated-sahara",
+      "category": "Geography",
+      "difficulty": "easy",
+      "question": "What is the largest hot desert in the world, covering much of North Africa?",
+      "answer": "The Sahara Desert",
+      "accepted_answers": ["Sahara", "Sahara Desert"],
+      "clue_1": "It is roughly the size of the United States.",
+      "clue_2": "It spans countries from Morocco to Sudan.",
+      "clue_3": "Its name comes from the Arabic word for 'desert'."
+    },
+    {
+      "external_id": "curated-statue-of-liberty",
+      "category": "Landmarks",
+      "difficulty": "easy",
+      "question": "What copper statue, a gift from France, stands on Liberty Island in New York Harbor?",
+      "answer": "The Statue of Liberty",
+      "accepted_answers": ["Statue of Liberty", "Liberty Enlightening the World"],
+      "clue_1": "It was dedicated in 1886.",
+      "clue_2": "It depicts a robed woman holding a torch and a tablet.",
+      "clue_3": "Its full name is 'Liberty Enlightening the World'."
+    },
+    {
+      "external_id": "curated-armstrong",
+      "category": "History",
+      "difficulty": "medium",
+      "question": "Who became the first person to walk on the Moon, in July 1969?",
+      "answer": "Neil Armstrong",
+      "accepted_answers": ["Armstrong"],
+      "clue_1": "He commanded the Apollo 11 mission.",
+      "clue_2": "He said 'one small step for man' as he stepped down.",
+      "clue_3": "His first name is Neil."
+    },
+    {
+      "external_id": "curated-sistine-chapel",
+      "category": "Art",
+      "difficulty": "hard",
+      "question": "Which Vatican chapel has a ceiling frescoed by Michelangelo?",
+      "answer": "The Sistine Chapel",
+      "accepted_answers": ["Sistine Chapel", "Cappella Sistina"],
+      "clue_1": "It is where papal conclaves are held.",
+      "clue_2": "Its ceiling features 'The Creation of Adam'.",
+      "clue_3": "It is named after Pope Sixtus IV."
+    }
+  ]
+}

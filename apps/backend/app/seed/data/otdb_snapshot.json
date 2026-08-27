@@ -1,0 +1,76 @@
+{
+  "_meta": {
+    "source": "otdb",
+    "attribution": "Open Trivia Database (opentdb.com)",
+    "license": "CC BY-SA 4.0",
+    "url": "https://opentdb.com",
+    "notes": "Offline snapshot in the OpenTDB API result shape. Text may contain HTML entities; the loader unescapes them. Attribution and license are preserved on every imported row per CC BY-SA 4.0."
+  },
+  "response_code": 0,
+  "results": [
+    {
+      "type": "multiple",
+      "difficulty": "easy",
+      "category": "Geography",
+      "question": "What is the capital city of Japan?",
+      "correct_answer": "Tokyo",
+      "incorrect_answers": ["Kyoto", "Osaka", "Nagoya"]
+    },
+    {
+      "type": "multiple",
+      "difficulty": "easy",
+      "category": "Science &amp; Nature",
+      "question": "What is the largest planet in our Solar System?",
+      "correct_answer": "Jupiter",
+      "incorrect_answers": ["Saturn", "Neptune", "Earth"]
+    },
+    {
+      "type": "multiple",
+      "difficulty": "medium",
+      "category": "Entertainment: Music",
+      "question": "Which English rock band released the album &quot;Abbey Road&quot;?",
+      "correct_answer": "The Beatles",
+      "incorrect_answers": ["The Rolling Stones", "The Who", "Pink Floyd"]
+    },
+    {
+      "type": "multiple",
+      "difficulty": "medium",
+      "category": "Entertainment: Books",
+      "question": "Which F. Scott Fitzgerald novel features the character Jay Gatsby?",
+      "correct_answer": "The Great Gatsby",
+      "incorrect_answers": ["Tender Is the Night", "This Side of Paradise", "The Beautiful and Damned"]
+    },
+    {
+      "type": "multiple",
+      "difficulty": "medium",
+      "category": "Science &amp; Nature",
+      "question": "Which inventor is credited with developing the modern alternating current (AC) electrical system?",
+      "correct_answer": "Nikola Tesla",
+      "incorrect_answers": ["Thomas Edison", "George Westinghouse", "Michael Faraday"]
+    },
+    {
+      "type": "multiple",
+      "difficulty": "hard",
+      "category": "Geography",
+      "question": "What is the highest mountain in Africa?",
+      "correct_answer": "Mount Kilimanjaro",
+      "incorrect_answers": ["Mount Kenya", "Mount Stanley", "Ras Dashen"]
+    },
+    {
+      "type": "multiple",
+      "difficulty": "easy",
+      "category": "Geography",
+      "question": "Which country is both a continent and a nation?",
+      "correct_answer": "Australia",
+      "incorrect_answers": ["Greenland", "Antarctica", "New Zealand"]
+    },
+    {
+      "type": "multiple",
+      "difficulty": "medium",
+      "category": "General Knowledge",
+      "question": "Which ancient wonder stood in the harbour of the Greek island of Rhodes?",
+      "correct_answer": "The Colossus of Rhodes",
+      "incorrect_answers": ["The Lighthouse of Alexandria", "The Hanging Gardens", "The Great Pyramid"]
+    }
+  ]
+}

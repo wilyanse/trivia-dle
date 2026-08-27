@@ -1,0 +1,40 @@
+# Local dev stack: Postgres + the FastAPI backend. `docker compose up` boots a
+# migrated, seeded, playable API on http://localhost:8000.
+services:
+  db:
+    # ECR Public mirror of the official postgres image (see Dockerfile note on why).
+    # Override with POSTGRES_IMAGE=postgres:16-alpine if you prefer Docker Hub.
+    image: ${POSTGRES_IMAGE:-public.ecr.aws/docker/library/postgres:16-alpine}
+    environment:
+      POSTGRES_USER: triviadle
+      POSTGRES_PASSWORD: triviadle
+      POSTGRES_DB: triviadle
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U triviadle -d triviadle"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build:
+      context: ./apps/backend
+    environment:
+      DATABASE_URL: postgresql+psycopg2://triviadle:triviadle@db:5432/triviadle
+      JWT_SECRET: dev-insecure-change-me
+      ENVIRONMENT: development
+      SEED_ON_STARTUP: "true"
+      CORS_ORIGINS: "*"
+      LOG_JSON: "true"
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  pgdata:

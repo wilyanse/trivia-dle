@@ -318,6 +318,47 @@ consider API Gateway HTTP API instead of ALB if backend stays small.
 - **2026-08-21** — LLM provider = Claude (Anthropic) for generation/moderation
   (revisit at Phase 3).
 - **2026-08-21** — Cost posture = cheapest viable MVP; avoid NAT Gateway.
+- **2026-08-26** — _(Backend Phase 0, BE-001…010)_ **Answer normalization & grid:**
+  the leading article (`the`/`a`/`an`), inter-word spaces, digits, and punctuation are
+  **pre-filled tiles — never typed or judged**. The letter grid is built over the
+  answer's **core letters** only; matching is case-insensitive and accent-folded
+  (Unicode NFKD). Reference: `"The Great Barrier Reef"` → core `GREATBARRIERREEF`,
+  lens `[5,7,4]`; per-word templates encode internal punctuation (`"AC/DC"` → `"__/__"`).
+  _Resolves open questions #1 (spaces pre-filled) and #2 (folding/articles)._
+- **2026-08-26** — **Guess-1 acceptance = fuzzy.** Guess 1 is free-form and wins on an
+  exact normalized match (with or without the article), a curated alias
+  (`accepted_answers`), or within a small Levenshtein distance (~1 edit per 6 chars).
+  Guesses 2–5 are length-locked to the core-letter count (server strips non-letters and
+  requires the letter count to equal the answer core). _Resolves open question #3._
+- **2026-08-26** — **Grading contract** (server-authoritative, matches planned FE types):
+  two-pass Wordle per letter, `LetterState = correct|present|absent`; word-level share
+  cell per word, `WordCell = g|y|x` (g=all letters correct, y=any correct/present,
+  x=none). Structure (word count / lens / templates / article) is revealed **only after
+  guess 1**; the answer is **never** sent until terminal (won or 5th miss). Clues unlock
+  when the player reaches guess 3/4/5 (clue _i_ at guess _i_+2) and persist.
+- **2026-08-26** — **Seed content = Open Trivia DB (CC BY-SA 4.0) + hand-curated set.**
+  Attribution + license preserved on every imported row. A bundled offline snapshot
+  guarantees a seeded boot; optional live OTDB top-up via `OTDB_FETCH`.
+  _Resolves open question #5._
+- **2026-08-26** — **Local auth/identity:** a guest is a real `users` row
+  (`is_guest=true`) addressed by a guest JWT. Signup with a guest token upgrades that row
+  **in place** (history preserved); `POST /api/auth/merge` folds a guest's non-colliding
+  plays into an existing account and recomputes stats. Passwords hashed with argon2.
+- **2026-08-26** — **Portability guardrails:** plain-Postgres schema only
+  (Neon-compatible) — generic SQLAlchemy column types, Python-side defaults, generic
+  `JSON`, **no extensions**. One multi-arch Dockerfile (amd64 now / arm64 later). SQLite
+  is used only to run tests without a daemon.
+- **2026-08-26** — **Base images = AWS ECR Public official-image mirror.** The
+  Dockerfile base (`PYTHON_IMAGE`) and the compose Postgres (`POSTGRES_IMAGE`) default to
+  `public.ecr.aws/docker/library/*` instead of Docker Hub: it avoids Docker Hub pull-rate
+  limits, aligns with the project's AWS/ECR/Graviton posture, and boots in networks where
+  `docker.io` is blocked. Both are overridable via build-arg / env for anyone who prefers
+  Docker Hub.
+- **2026-08-26** — **Doc reconciliation:** the backend brief referenced
+  `docs/DECISIONS.md`, `docs/TICKETS.md`, and `apps/frontend/src/game/logic.ts`, none of
+  which exist yet in this branch. Per this README's append-only rule, backend decisions
+  and ticket status are recorded **here** (the canonical tracker), and the backend now
+  serves as the **reference implementation** of the mechanic for the frontend to mirror.
 
 ---
 
@@ -347,3 +388,14 @@ _Append status changes here (newest at bottom). Format:
 `YYYY-MM-DD · TICKET-ID · STATUS · note`._
 
 - 2026-08-21 · ALL · TODO · Backlog created; nothing started yet.
+- 2026-08-26 · BE-001 · REVIEW · FastAPI scaffold: config (12-factor), health check, JSON logging, pytest, OpenAPI at /api/openapi.json (dumped to apps/backend/openapi.json).
+- 2026-08-26 · BE-002 · REVIEW · Postgres schema + Alembic: categories, questions, daily_puzzles, users, plays, guesses, stats. Plain-Postgres/Neon-safe generic types.
+- 2026-08-26 · BE-003 · REVIEW · Seed loader: bundled curated set + OTDB snapshot (CC BY-SA 4.0, attribution preserved), idempotent; optional live OTDB fetch.
+- 2026-08-26 · BE-004 · REVIEW · Daily selector: deterministic per-UTC-date pick, one row/date, never reuses a question (unique constraint), race-safe.
+- 2026-08-26 · BE-005 · REVIEW · Normalization + match engine: article/space/punct pre-fill, accent folding, core/lens derivation, two-pass grading. Unit-tested vs reference (GREATBARRIERREEF, [5,7,4]).
+- 2026-08-26 · BE-006 · REVIEW · Guess evaluation: server-authoritative letter states + word cells; fuzzy guess-1; length-locked g2–5; answer never leaked pre-terminal.
+- 2026-08-26 · BE-007 · REVIEW · Game session API: GET /api/daily + POST /api/daily/guess; start/resume, clue unlocks g3–5, 5-guess cap, idempotent per user/UTC-day.
+- 2026-08-26 · BE-008 · REVIEW · Local auth: argon2 + JWT signup/login/refresh, guest play, guest→account upgrade-in-place and /auth/merge.
+- 2026-08-26 · BE-009 · REVIEW · Stats & streak service: updates on completion, resets on missed UTC day, guess distribution; GET /api/stats.
+- 2026-08-26 · BE-010 · REVIEW · Anti-cheat basics: answer withheld until terminal, server-side length validation, per-user sliding-window + per-play min-interval guess limits.
+- 2026-08-26 · BE-001…010 · REVIEW · `docker compose up` boots a migrated+seeded playable API on :8000; 35 pytest tests pass; OpenAPI published. Phase 0 backend complete (Cognito/pipeline out of scope). Ready for operator review.
