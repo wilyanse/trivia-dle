@@ -14,7 +14,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from . import __version__
 from .config import get_settings
 from .logging_config import configure_logging
-from .routers import auth, daily, health, stats
+from .routers import auth, daily, health, practice, profile, stats, topics
 
 configure_logging()
 logger = logging.getLogger("triviadle")
@@ -47,6 +47,9 @@ app.include_router(health.router, prefix="/api")
 app.include_router(daily.router, prefix="/api")
 app.include_router(auth.router, prefix="/api")
 app.include_router(stats.router, prefix="/api")
+app.include_router(practice.router, prefix="/api")
+app.include_router(profile.router, prefix="/api")
+app.include_router(topics.router, prefix="/api")
 
 
 @app.on_event("startup")
