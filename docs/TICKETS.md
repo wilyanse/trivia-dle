@@ -95,15 +95,15 @@
 
 | ID | Phase | Pri | Status | Title | Notes / acceptance |
 |----|:-----:|:---:|:------:|-------|--------------------|
-| OPS-001 | 0 | P0 | TODO | Repo + monorepo tooling | pnpm workspaces, uv, Makefile, pre-commit hooks, EditorConfig. |
-| OPS-002 | 0 | P0 | TODO | docker-compose local stack | Postgres + backend + Vite dev; seed on up; one-command boot. |
-| OPS-003 | 0 | P0 | TODO | Dockerfiles (multi-arch) | Multi-stage, non-root, small base; build **amd64 (Render now) + arm64 (ECS later)**. Backend + pipeline images. |
-| OPS-004 | 0 | P1 | TODO | CI: test + lint | GitHub Actions on PR: python + TS tests, lint, type-check, build. |
-| OPS-024 | 0 | P0 | TODO | Portability guardrails | Enforce 12-factor config, single Dockerfile per service, **plain-Postgres only** (no host-locked extensions), **S3-compatible storage abstraction** (R2 → S3). De-risks AWS migration. |
-| OPS-020 | 1 | P0 | TODO | Frontend deploy — Cloudflare Pages | Connect repo, build SPA, env for API URL, free subdomain + DNS; auto-deploy on merge. |
-| OPS-021 | 1 | P0 | TODO | Backend deploy — Render (free) | Deploy FastAPI container as a free web service; env vars, health check; document/mitigate cold-start (optional keep-warm ping). |
-| OPS-022 | 1 | P0 | TODO | Managed Postgres — Neon (free) | Provision project, connection string as secret, run migrations; scheduled `pg_dump` backup via Actions. |
-| OPS-023 | 1 | P1 | TODO | Free CD | GitHub Actions → deploy backend (Render) + frontend (Pages) on merge to main; DB migrate step; secrets via Actions/provider dashboards. |
+| OPS-001 | 0 | P0 | REVIEW | Repo + monorepo tooling | **npm** workspaces (aligned to the FE lockfile), uv, root Makefile, pre-commit hooks, EditorConfig. |
+| OPS-002 | 0 | P0 | REVIEW | docker-compose local stack | Postgres + backend + **Vite dev** (proxies /api → api); seed on up; one-command boot. Verified: SPA on :5173 plays against the API. |
+| OPS-003 | 0 | P0 | REVIEW | Dockerfiles (multi-arch) | Multi-stage, non-root; **amd64 + arm64** verified via buildx (2-platform manifest). Backend image done; pipeline image when services/pipeline exists. |
+| OPS-004 | 0 | P1 | REVIEW | CI: test + lint | Actions on PR: backend ruff+pytest (hard), format/mypy (advisory), multi-arch build, portability; **frontend typecheck + build**. |
+| OPS-024 | 0 | P0 | REVIEW | Portability guardrails | Enforced in CI + pre-commit (`scripts/check-portability.sh`): 12-factor, single Dockerfile per service, **plain-Postgres only**, **S3-compatible storage** (`app/storage.py`, R2 → S3 by config). |
+| OPS-020 | 1 | P0 | REVIEW | Frontend deploy — Cloudflare Pages | CD `deploy-frontend`: `npm run build` → `wrangler pages deploy`; env-driven API URL; secret-gated. Needs Cloudflare token/account-id + a `triviadle` Pages project. |
+| OPS-021 | 1 | P0 | REVIEW | Backend deploy — Render (free) | `render.yaml` Blueprint: Docker web service, /health, singapore, free plan, autoDeploy off. Cold-start documented + mitigated. Needs Render service + DATABASE_URL/CORS. |
+| OPS-022 | 1 | P0 | REVIEW | Managed Postgres — Neon (free) | Migrations in CD (`alembic upgrade head`) + nightly `pg_dump` backup Action (14-day artifact, restore runbook). Needs Neon DB + DATABASE_URL secret. |
+| OPS-023 | 1 | P1 | REVIEW | Free CD | `deploy.yml` on merge to main: guard → migrate (Neon) → Render deploy hook + Cloudflare Pages deploy; backend/frontend gated independently; skips until wired. |
 | OPS-015 | 2 | P2 | TODO | Observability (free) | Render + Neon dashboards, structured logs, uptime check (e.g. free pinger); basic error alerting. CloudWatch comes with migration. |
 | OPS-016 | 3 | P2 | TODO | Pipeline infra (free) | GitHub Actions cron schedule; R2 raw bucket; job retries. AWS equivalent lives in OPS-M06. |
 | OPS-017 | 3 | P2 | TODO | Budget alarms + usage caps | Cap Claude API spend; alert on free-tier usage limits (Render hours, Neon compute, Pages builds). |

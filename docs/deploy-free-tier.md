@@ -6,7 +6,7 @@ free-tier and has **no region lock-in**; the eventual AWS target is
 
 | Concern | Free-tier home | Ticket |
 |---------|----------------|--------|
-| SPA (React/Vite) | **Cloudflare Pages** | OPS-020 *(deferred — needs FE-001)* |
+| SPA (React/Vite) | **Cloudflare Pages** | OPS-020 |
 | API (FastAPI) | **Render** free web service | OPS-021 |
 | Database (Postgres) | **Neon** free tier | OPS-022 |
 | CI (PRs) | **GitHub Actions** | OPS-004 |
@@ -73,17 +73,35 @@ the deploy hook, so the new image never boots against an un-migrated schema.
 1. **guard** — skips cleanly if secrets aren't set (no red X on an un-wired repo).
 2. **migrate** — `alembic upgrade head` against Neon.
 3. **deploy-backend** — POSTs Render's deploy hook; Render rebuilds + rolls out.
+4. **deploy-frontend** — builds the SPA and `wrangler pages deploy`s it to
+   Cloudflare Pages (see §3a).
 
-Required secrets:
-| Secret | Where to get it |
-|--------|-----------------|
-| `DATABASE_URL` | Neon → direct connection string |
-| `RENDER_DEPLOY_HOOK_URL` | Render service → Settings → Deploy Hook |
+Backend and frontend deploys are **gated independently** — either half ships as
+soon as its own secrets exist; both skip cleanly until then.
 
-Frontend → Cloudflare Pages (OPS-020) plugs in as a `deploy-frontend` job once
-`apps/frontend` exists: build `npm run build` (output `apps/frontend/dist`) and
-deploy via `cloudflare/wrangler-action` with `CLOUDFLARE_API_TOKEN` +
-`CLOUDFLARE_ACCOUNT_ID` secrets.
+| Secret / var | Where to get it | Enables |
+|--------------|-----------------|---------|
+| `DATABASE_URL` (secret) | Neon → direct connection string | migrate + Render |
+| `RENDER_DEPLOY_HOOK_URL` (secret) | Render service → Settings → Deploy Hook | Render deploy |
+| `CLOUDFLARE_API_TOKEN` (secret) | Cloudflare → My Profile → API Tokens (Pages:Edit) | Pages deploy |
+| `CLOUDFLARE_ACCOUNT_ID` (secret) | Cloudflare dashboard → Account ID | Pages deploy |
+| `VITE_API_BASE_URL` (repo **variable**) | the Render API origin, e.g. `https://triviadle-api.onrender.com` | SPA → API wiring |
+
+## 3a. Frontend — Cloudflare Pages (OPS-020)
+
+The SPA is a static Vite build (`apps/frontend` → `dist/`), so Pages hosts it for
+free. Two setup steps:
+1. Create a Pages project named **`triviadle`** (Cloudflare → Workers & Pages →
+   Create → Pages → Direct Upload, or let the first `wrangler pages deploy` create
+   it). CD uses **Direct Upload**, so you do *not* need to connect the Git repo.
+2. Set the four Cloudflare secrets/var above. On merge to `main`, the
+   `deploy-frontend` job runs `npm ci` → `npm run build` (with `VITE_API_BASE_URL`
+   baked in) → `wrangler pages deploy apps/frontend/dist`.
+
+Because Pages (SPA) and Render (API) are different origins, `VITE_API_BASE_URL`
+must point at the Render service, and Render's `CORS_ORIGINS` must include the
+Pages origin (e.g. `https://triviadle.pages.dev`). In local dev neither is needed —
+the Vite dev server proxies `/api` to the backend on the compose network.
 
 ## 4. Backups (OPS-022)
 

@@ -57,6 +57,24 @@ jobs:
           DATABASE_URL: "sqlite+pysqlite:///:memory:"
         run: uv run pytest
 
+  frontend:
+    name: frontend · typecheck · build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      # npm workspaces: root lockfile installs the apps/frontend workspace.
+      - name: Install
+        run: npm ci
+      # Hard gate: the SPA must typecheck (tsc -b --noEmit) and build.
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Build
+        run: npm run build
+
   portability:
     name: portability guardrails (OPS-024)
     runs-on: ubuntu-latest

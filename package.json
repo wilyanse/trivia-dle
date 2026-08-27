@@ -1,0 +1,17 @@
+{
+  "name": "triviadle",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Triviadle monorepo root — daily trivia x Wordle. Frontend: apps/frontend (Vite/React/TS). Backend: apps/backend (FastAPI/uv).",
+  "workspaces": [
+    "apps/frontend"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "npm run dev --workspace @triviadle/frontend",
+    "build": "npm run build --workspace @triviadle/frontend",
+    "typecheck": "npm run lint --workspace @triviadle/frontend"
+  }
+}

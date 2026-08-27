@@ -465,6 +465,11 @@ _Append status changes here (newest at bottom). Format:
 - 2026-08-27 · BE-015 · REVIEW · Profile & preferences API: GET/PATCH /api/me (auth-only) with display_name, allow_repeats, and category opt-in (user_categories); public GET /api/categories with live question counts.
 - 2026-08-27 · BE-016 · REVIEW · Topic request + voting API: GET /api/topics (public), POST /api/topics (fuzzy-match=vote / else new choice, cap 5), POST+DELETE /api/topics/{id}/vote (1/user/option). Account-only voting (guest→403, anon→401); statuses queued|generating|live.
 - 2026-08-27 · BE-013/015/016 · REVIEW · Alembic 0002 migration added (practice + prefs + topics tables), openapi.json regenerated, 63 pytest tests pass (28 new). Unblocks FE-013/014/016. Ready for operator review.
+- 2026-08-27 · OPS-INTEGRATION · note · Merged practice-endpoints (BE-013/015/016) + the frontend SPA onto the devops branch. JS toolchain standardized on **npm workspaces** (was pnpm) to reuse the FE lockfile. Trackers also maintained in docs/TICKETS.md + docs/DECISIONS.md.
+- 2026-08-27 · OPS-002 · REVIEW · Vite dev service added to docker-compose (proxies /api → api on the compose network). Full stack verified: `docker compose up` → SPA on :5173 plays against the seeded API; /api/categories + practice endpoints live.
+- 2026-08-27 · OPS-004 · REVIEW · CI gains a frontend job: npm ci → typecheck (`tsc -b --noEmit`) → `vite build`. Backend jobs unchanged. Verified locally (typecheck + build green).
+- 2026-08-27 · OPS-020 · REVIEW · Cloudflare Pages deploy implemented in CD (`deploy-frontend`: build → `wrangler pages deploy apps/frontend/dist`), secret-gated. No longer BLOCKED — apps/frontend integrated.
+- 2026-08-27 · OPS-023 · REVIEW · CD extended: independent frontend gate (Pages) alongside backend (migrate → Render). Either half deploys once its own secrets exist; both skip cleanly otherwise.
 
 ---
 

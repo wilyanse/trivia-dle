@@ -1,10 +1,11 @@
-# OPS-023 — free CD. On merge to main: run DB migrations against Neon, then
-# trigger the Render deploy. Frontend -> Cloudflare Pages deploy lands with FE-001
-# (OPS-020, deferred). Safe before secrets exist: the guard job skips cleanly.
+# OPS-023 — free CD. On merge to main: migrate Neon + deploy the backend to Render,
+# and deploy the SPA to Cloudflare Pages (OPS-020). Backend and frontend are gated
+# independently, so either half deploys as soon as ITS secrets exist; both skip
+# cleanly until then. Full runbook: docs/deploy-free-tier.md.
 #
-# Required repo secrets (Settings -> Secrets and variables -> Actions):
-#   DATABASE_URL           Neon connection string (direct, ?sslmode=require)
-#   RENDER_DEPLOY_HOOK_URL Render service -> Settings -> Deploy Hook
+# Backend secrets:  DATABASE_URL (Neon direct, ?sslmode=require), RENDER_DEPLOY_HOOK_URL
+# Frontend secrets: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID
+# Frontend var:     VITE_API_BASE_URL (repo variable) — the Render API origin the SPA calls
 name: Deploy
 
 on:
@@ -24,24 +25,33 @@ jobs:
     name: check secrets configured
     runs-on: ubuntu-latest
     outputs:
-      configured: ${{ steps.check.outputs.configured }}
+      backend: ${{ steps.check.outputs.backend }}
+      frontend: ${{ steps.check.outputs.frontend }}
     steps:
       - id: check
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           if [ -n "$DATABASE_URL" ] && [ -n "$RENDER_DEPLOY_HOOK_URL" ]; then
-            echo "configured=true" >> "$GITHUB_OUTPUT"
+            echo "backend=true" >> "$GITHUB_OUTPUT"
           else
-            echo "configured=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::Deploy secrets not set (DATABASE_URL / RENDER_DEPLOY_HOOK_URL). Skipping CD — see docs/deploy-free-tier.md."
+            echo "backend=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Backend deploy secrets not set (DATABASE_URL / RENDER_DEPLOY_HOOK_URL). Skipping backend CD — see docs/deploy-free-tier.md."
+          fi
+          if [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "frontend=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "frontend=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Frontend deploy secrets not set (CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID). Skipping Pages CD — see docs/deploy-free-tier.md."
           fi
 
   migrate:
     name: DB migrate (Neon)
     needs: guard
-    if: needs.guard.outputs.configured == 'true'
+    if: needs.guard.outputs.backend == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -64,7 +74,7 @@ jobs:
   deploy-backend:
     name: Deploy backend (Render)
     needs: [guard, migrate]
-    if: needs.guard.outputs.configured == 'true'
+    if: needs.guard.outputs.backend == 'true'
     runs-on: ubuntu-latest
     steps:
       # Migrations are applied first, so the new image never boots against an
@@ -77,5 +87,27 @@ jobs:
           echo "Render deploy hook responded: HTTP $code"
           [ "$code" -ge 200 ] && [ "$code" -lt 300 ]
 
-  # deploy-frontend (OPS-020): Cloudflare Pages deploy — deferred until FE-001
-  # scaffolds apps/frontend. See docs/deploy-free-tier.md for the intended shape.
+  deploy-frontend:
+    name: Deploy frontend (Cloudflare Pages)
+    needs: guard
+    if: needs.guard.outputs.frontend == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Install
+        run: npm ci
+      - name: Build SPA
+        env:
+          # The API origin the SPA calls (the Render service). Empty => same-origin /api.
+          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
+        run: npm run build
+      - name: Deploy to Cloudflare Pages
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy apps/frontend/dist --project-name=triviadle --branch=main

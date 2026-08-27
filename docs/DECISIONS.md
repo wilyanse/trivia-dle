@@ -64,6 +64,19 @@ _Initialized: 2026-08-21._
   **R2** free now → S3 later). The Cognito swap and Terraform/ECS stand-up happen
   during migration, not before. Known trade-off: Render free tier cold-starts
   after idle (~30–50s first hit) — acceptable for a low-traffic MVP.
+- **2026-08-27** — **Free-tier OPS bucket implemented (OPS-001…004, 020–024).** The
+  strategy above is now wired: monorepo tooling (npm workspaces + uv + root Makefile +
+  pre-commit + EditorConfig); `docker compose up` runs Postgres + FastAPI + Vite (the
+  SPA plays against the API locally, `/api` proxied on the compose network); GitHub
+  Actions **CI** (backend ruff+pytest hard gates, format/mypy advisory, multi-arch image
+  build, portability; frontend typecheck+build) and **CD** (migrate Neon → Render deploy
+  hook → Cloudflare Pages), each half **secret-gated** and skipping cleanly until wired;
+  `render.yaml` Blueprint; nightly `pg_dump` backup Action; `scripts/check-portability.sh`
+  guardrails; `apps/backend/app/storage.py` S3-compatible seam.
+- **2026-08-27** — **JS toolchain = npm, not pnpm.** The original README proposed pnpm
+  workspaces; we standardize on **npm workspaces** instead, to reuse the frontend's
+  committed `package-lock.json` (one root lockfile) and because `.claude/launch.json`
+  already drives `npm run dev`. Backend deps stay on **uv**.
 
 ### Resolved open questions (2026-08-21)
 
@@ -119,3 +132,7 @@ snapshot lives in [../README.md](../README.md) → "Current cost snapshot"._
   custom domain ~$10–12/yr). The AWS figures above become the **post-migration**
   target (demand-triggered) and are otherwise unchanged. Phase-3 pipeline cost =
   **Claude API only** (~$5–25/mo) regardless of host.
+- **2026-08-27** — Free-tier OPS bucket **implemented** — still **$0/mo**, no new paid
+  services. Cloudflare Pages (SPA) + Render (API) + Neon (DB) + GitHub Actions (CI/CD +
+  nightly `pg_dump`) all within free allowances; backups retained as Actions artifacts
+  (no storage cost). No change to the post-migration AWS figures.

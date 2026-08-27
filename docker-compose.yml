@@ -1,5 +1,6 @@
-# Local dev stack: Postgres + the FastAPI backend. `docker compose up` boots a
-# migrated, seeded, playable API on http://localhost:8000.
+# Local dev stack: Postgres + FastAPI backend + Vite dev server. `docker compose up`
+# boots a migrated, seeded, playable API on http://localhost:8000 and the SPA on
+# http://localhost:5173 (Vite proxies /api -> the api service, so no CORS setup).
 services:
   db:
     # ECR Public mirror of the official postgres image (see Dockerfile note on why).
@@ -36,5 +37,26 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+  # Vite dev server (OPS-002). Node image + source mount, so no frontend build is
+  # baked here — HMR reflects edits live. Deps install into a named volume on first
+  # boot (the mount would otherwise hide node_modules).
+  web:
+    image: ${NODE_IMAGE:-public.ecr.aws/docker/library/node:20-alpine}
+    working_dir: /app
+    # --no-package-lock: don't write a nested lockfile into the mounted source
+    # (npm workspaces keeps the single authoritative lockfile at the repo root).
+    command: sh -c "npm install --no-package-lock && npm run dev -- --host 0.0.0.0"
+    environment:
+      # vite.config.ts proxies /api here when VITE_API_BASE_URL is unset (dev shape).
+      VITE_DEV_API_PROXY: http://api:8000
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./apps/frontend:/app
+      - web_node_modules:/app/node_modules
+    depends_on:
+      - api
+
 volumes:
   pgdata:
+  web_node_modules:
