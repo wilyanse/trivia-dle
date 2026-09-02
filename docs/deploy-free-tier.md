@@ -6,11 +6,12 @@ free-tier and has **no region lock-in**; the eventual AWS target is
 
 | Concern | Free-tier home | Ticket |
 |---------|----------------|--------|
-| SPA (React/Vite) | **Cloudflare Pages** | OPS-020 |
+| SPA (React/Vite) | **Cloudflare Workers** (static assets, Git-connected) | OPS-020 |
 | API (FastAPI) | **Render** free web service | OPS-021 |
 | Database (Postgres) | **Neon** free tier | OPS-022 |
 | CI (PRs) | **GitHub Actions** | OPS-004 |
-| CD (merge → deploy) | **GitHub Actions** | OPS-023 |
+| CD — API (merge → deploy) | **GitHub Actions** | OPS-023 |
+| CD — SPA (push → deploy) | **Cloudflare Workers Builds** (GitHub-connected) | OPS-020 |
 | Nightly backup | **GitHub Actions** `pg_dump` → artifact | OPS-022 |
 | Object storage seam | **Cloudflare R2** (S3-compatible) | OPS-024 |
 
@@ -69,39 +70,104 @@ the deploy hook, so the new image never boots against an un-migrated schema.
 
 ## 3. CD — GitHub Actions (OPS-023)
 
+CD is **split by concern**: the **API** deploys through GitHub Actions (it must
+migrate the DB *before* rolling out); the **SPA** deploys through Cloudflare's own
+Git integration (§3a), so `deploy.yml` no longer touches the frontend.
+
 `.github/workflows/deploy.yml`, on merge to `main`:
 1. **guard** — skips cleanly if secrets aren't set (no red X on an un-wired repo).
 2. **migrate** — `alembic upgrade head` against Neon.
 3. **deploy-backend** — POSTs Render's deploy hook; Render rebuilds + rolls out.
-4. **deploy-frontend** — builds the SPA and `wrangler pages deploy`s it to
-   Cloudflare Pages (see §3a).
 
-Backend and frontend deploys are **gated independently** — either half ships as
-soon as its own secrets exist; both skip cleanly until then.
+The SPA is intentionally **not** in this workflow. Cloudflare Workers Builds
+watches the repo directly and deploys on push (§3a) — no Cloudflare API token
+lives in GitHub, and the frontend ships even when the API's secrets are unset.
 
 | Secret / var | Where to get it | Enables |
 |--------------|-----------------|---------|
 | `DATABASE_URL` (secret) | Neon → direct connection string | migrate + Render |
 | `RENDER_DEPLOY_HOOK_URL` (secret) | Render service → Settings → Deploy Hook | Render deploy |
-| `CLOUDFLARE_API_TOKEN` (secret) | Cloudflare → My Profile → API Tokens (Pages:Edit) | Pages deploy |
-| `CLOUDFLARE_ACCOUNT_ID` (secret) | Cloudflare dashboard → Account ID | Pages deploy |
-| `VITE_API_BASE_URL` (repo **variable**) | the Render API origin, e.g. `https://triviadle-api.onrender.com` | SPA → API wiring |
 
-## 3a. Frontend — Cloudflare Pages (OPS-020)
+> **Migrating off the legacy Pages CD?** Delete the `deploy-frontend` job from
+> `deploy.yml` and remove the now-unused `CLOUDFLARE_API_TOKEN`,
+> `CLOUDFLARE_ACCOUNT_ID`, and the `VITE_API_BASE_URL` **repo variable** — those
+> move into Cloudflare (§3a). The Git-connected build supersedes
+> `wrangler pages deploy`.
 
-The SPA is a static Vite build (`apps/frontend` → `dist/`), so Pages hosts it for
-free. Two setup steps:
-1. Create a Pages project named **`triviadle`** (Cloudflare → Workers & Pages →
-   Create → Pages → Direct Upload, or let the first `wrangler pages deploy` create
-   it). CD uses **Direct Upload**, so you do *not* need to connect the Git repo.
-2. Set the four Cloudflare secrets/var above. On merge to `main`, the
-   `deploy-frontend` job runs `npm ci` → `npm run build` (with `VITE_API_BASE_URL`
-   baked in) → `wrangler pages deploy apps/frontend/dist`.
+## 3a. Frontend — Cloudflare Workers + GitHub (OPS-020)
 
-Because Pages (SPA) and Render (API) are different origins, `VITE_API_BASE_URL`
-must point at the Render service, and Render's `CORS_ORIGINS` must include the
-Pages origin (e.g. `https://triviadle.pages.dev`). In local dev neither is needed —
-the Vite dev server proxies `/api` to the backend on the compose network.
+Cloudflare now steers new projects to **Workers with static assets** rather than
+Pages. The SPA ships as an **assets-only Worker** (no server code) whose config
+lives in [`apps/frontend/wrangler.jsonc`](../apps/frontend/wrangler.jsonc):
+
+```jsonc
+{
+  "name": "triviadle",
+  "compatibility_date": "2026-09-02",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  }
+}
+```
+
+`not_found_handling: single-page-application` serves `index.html` for unmatched
+routes so react-router deep links and refreshes work. The Worker **name must match**
+the name shown in the Cloudflare dashboard or the build fails.
+
+### Connect GitHub (Workers Builds — one-time)
+
+This replaces the GitHub-Actions `wrangler pages deploy`. Cloudflare builds and
+deploys on every push to `main`, straight from the repo:
+
+1. Cloudflare dashboard → **Workers & Pages** → **Create** → **Import a
+   repository**.
+2. **Connect GitHub** and authorize the **Cloudflare Workers & Pages** GitHub App.
+   Scope it to just this repo (recommended) or the whole account.
+3. Pick the `trivia-dle` repository and set the build config. **Leave Root
+   directory at the repo root** — this is an npm-workspaces monorepo, so `npm ci`
+   needs the root lockfile. The build runs at the root; only the *deploy* must run
+   inside the app:
+   | Field | Value |
+   |-------|-------|
+   | **Root directory** | *(blank / repo root)* |
+   | **Build command** | `npm ci && npm run build` |
+   | **Deploy command** | `cd apps/frontend && npx wrangler deploy` |
+   | **Non-production branch deploy command** | `cd apps/frontend && npx wrangler versions upload` (preview; doesn't promote) |
+
+   > ⚠️ **Monorepo gotcha.** The default deploy command `npx wrangler deploy` runs
+   > at the repo root and fails with *"application detection logic has been run in
+   > the root of a workspace… change your working directory to one of the
+   > applications"* — Wrangler refuses to guess which workspace to deploy. The
+   > `cd apps/frontend &&` prefix points it at the SPA (where `wrangler.jsonc`
+   > lives). Don't instead set Root directory to `apps/frontend`: that would make
+   > Cloudflare's auto `npm clean-install` run in a workspace child with no
+   > lockfile.
+4. Add a **Build variable** `VITE_API_BASE_URL` = the Render API origin, e.g.
+   `https://triviadle-api.onrender.com`. (Vite bakes this into the build; it's a
+   build-time var, not a runtime one.)
+5. **Save and Deploy.** The production URL is `https://triviadle.<your-subdomain>.workers.dev`.
+
+After the first deploy: pushes to `main` deploy to production; pushes to other
+branches / PRs get their own **preview URLs** for testing.
+
+### Manual deploy (fallback)
+
+To ship without a push (e.g. from your machine), from `apps/frontend`:
+
+```bash
+VITE_API_BASE_URL=https://triviadle-api.onrender.com npm run build
+npx wrangler deploy
+```
+
+### Cross-origin wiring
+
+Because the SPA (Workers) and API (Render) are different origins,
+`VITE_API_BASE_URL` must point at the Render service, and Render's `CORS_ORIGINS`
+must include the **Workers** origin (`https://triviadle.<your-subdomain>.workers.dev`,
+plus any custom domain). Note this is a `workers.dev` host, **not** the old
+`triviadle.pages.dev`. In local dev neither is needed — the Vite dev server proxies
+`/api` to the backend on the compose network.
 
 ## 4. Backups (OPS-022)
 

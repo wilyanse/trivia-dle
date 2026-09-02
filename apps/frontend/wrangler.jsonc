@@ -1,0 +1,15 @@
+{
+  // Cloudflare Workers static-assets config for the Triviadle SPA.
+  // Deployed as an assets-only Worker (no server code) — this replaces the
+  // legacy Cloudflare Pages project. See docs/deploy-free-tier.md §3a.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "triviadle",
+  "compatibility_date": "2026-09-02",
+  "assets": {
+    // Vite build output. `wrangler deploy` uploads this directory.
+    "directory": "./dist",
+    // Return index.html for unmatched routes so react-router client-side
+    // routing works on deep links / refresh.
+    "not_found_handling": "single-page-application"
+  }
+}

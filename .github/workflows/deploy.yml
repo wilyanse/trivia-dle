@@ -1,11 +1,10 @@
-# OPS-023 — free CD. On merge to main: migrate Neon + deploy the backend to Render,
-# and deploy the SPA to Cloudflare Pages (OPS-020). Backend and frontend are gated
-# independently, so either half deploys as soon as ITS secrets exist; both skip
-# cleanly until then. Full runbook: docs/deploy-free-tier.md.
+# OPS-023 — free CD. On merge to main: migrate Neon + deploy the backend to Render.
+# The SPA is NOT deployed here — it ships via Cloudflare Workers Builds connected to
+# GitHub (OPS-020), which builds on push straight from the repo. Full runbook:
+# docs/deploy-free-tier.md (§3, §3a).
 #
 # Backend secrets:  DATABASE_URL (Neon direct, ?sslmode=require), RENDER_DEPLOY_HOOK_URL
-# Frontend secrets: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID
-# Frontend var:     VITE_API_BASE_URL (repo variable) — the Render API origin the SPA calls
+# Backend CD is secret-gated: it skips cleanly until both secrets exist.
 name: Deploy
 
 on:
@@ -26,26 +25,17 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       backend: ${{ steps.check.outputs.backend }}
-      frontend: ${{ steps.check.outputs.frontend }}
     steps:
       - id: check
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           if [ -n "$DATABASE_URL" ] && [ -n "$RENDER_DEPLOY_HOOK_URL" ]; then
             echo "backend=true" >> "$GITHUB_OUTPUT"
           else
             echo "backend=false" >> "$GITHUB_OUTPUT"
             echo "::notice::Backend deploy secrets not set (DATABASE_URL / RENDER_DEPLOY_HOOK_URL). Skipping backend CD — see docs/deploy-free-tier.md."
-          fi
-          if [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ]; then
-            echo "frontend=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "frontend=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::Frontend deploy secrets not set (CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID). Skipping Pages CD — see docs/deploy-free-tier.md."
           fi
 
   migrate:
@@ -87,27 +77,5 @@ jobs:
           echo "Render deploy hook responded: HTTP $code"
           [ "$code" -ge 200 ] && [ "$code" -lt 300 ]
 
-  deploy-frontend:
-    name: Deploy frontend (Cloudflare Pages)
-    needs: guard
-    if: needs.guard.outputs.frontend == 'true'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - name: Install
-        run: npm ci
-      - name: Build SPA
-        env:
-          # The API origin the SPA calls (the Render service). Empty => same-origin /api.
-          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
-        run: npm run build
-      - name: Deploy to Cloudflare Pages
-        uses: cloudflare/wrangler-action@v3
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy apps/frontend/dist --project-name=triviadle --branch=main
+  # NOTE: the SPA is deployed by Cloudflare Workers Builds (GitHub-connected), not
+  # here. See docs/deploy-free-tier.md §3a.
