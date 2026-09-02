@@ -176,7 +176,9 @@ export const updateMe = (body: MeUpdateRequest) =>
 export const getCategories = () => request<CategoryView[]>("/api/categories", { auth: false });
 
 // --------------------------------------------------------------------------- topics
-export const getTopics = () => request<TopicPollView>("/api/topics", { auth: false });
+// Sends the bearer token when signed in so per-user `voted` flags survive a
+// reload/tab-switch; the endpoint is OptionalUser, so anonymous callers still work.
+export const getTopics = () => request<TopicPollView>("/api/topics");
 export const requestTopic = (text: string) =>
   request<TopicPollView>("/api/topics", { method: "POST", body: { text } });
 export const voteTopic = (optionId: number) =>
