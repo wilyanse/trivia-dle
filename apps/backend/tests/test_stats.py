@@ -4,7 +4,10 @@ from __future__ import annotations
 
 from datetime import date
 
-from app.models import User
+from sqlalchemy import select
+
+from app.db import SessionLocal
+from app.models import Stats, User
 from app.services import stats as stats_service
 
 
@@ -45,6 +48,39 @@ def test_streak_resets_after_missed_day(db):
     assert stats.max_streak == 2
     assert stats.played == 3
     assert stats.guess_distribution == {"1": 3}
+
+
+def test_get_or_create_recovers_from_concurrent_insert(db, monkeypatch):
+    """A racing creator hitting uq_stats_user must not surface a 500.
+
+    Reproduces the production race where two requests for the same user both
+    see no stats row and both INSERT: the loser adopts the committed row via
+    the savepoint recovery instead of poisoning the transaction.
+    """
+    user = _make_user(db)
+
+    # Another request already created & committed this user's stats row.
+    with SessionLocal() as other:
+        other.add(Stats(user_id=user.id, guess_distribution={}))
+        other.commit()
+        existing_id = other.scalar(select(Stats.id).where(Stats.user_id == user.id))
+
+    # Force our session down the create path, as if our existence check had run
+    # before the other transaction committed: return None only on that first call.
+    real_scalar = db.scalar
+    calls = {"n": 0}
+
+    def flaky_scalar(stmt, *args, **kwargs):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            return None
+        return real_scalar(stmt, *args, **kwargs)
+
+    monkeypatch.setattr(db, "scalar", flaky_scalar)
+
+    stats = stats_service.get_or_create_stats(db, user)
+    assert stats.user_id == user.id
+    assert stats.id == existing_id  # adopted the concurrently-created row, no error
 
 
 def test_recompute_matches_incremental(db):

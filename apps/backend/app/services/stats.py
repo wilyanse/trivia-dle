@@ -9,6 +9,7 @@ from __future__ import annotations
 from datetime import date, timedelta
 
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from ..models import Stats, User
@@ -16,11 +17,23 @@ from ..models import Stats, User
 
 def get_or_create_stats(db: Session, user: User) -> Stats:
     stats = db.scalar(select(Stats).where(Stats.user_id == user.id))
-    if stats is None:
-        stats = Stats(user_id=user.id, guess_distribution={})
-        db.add(stats)
-        db.flush()
-    return stats
+    if stats is not None:
+        return stats
+
+    # Insert inside a savepoint so a concurrent creator racing us on the
+    # uq_stats_user unique constraint doesn't poison the outer transaction —
+    # the savepoint rolls back cleanly and we adopt the row they committed.
+    try:
+        with db.begin_nested():
+            stats = Stats(user_id=user.id, guess_distribution={})
+            db.add(stats)
+            db.flush()
+        return stats
+    except IntegrityError:
+        stats = db.scalar(select(Stats).where(Stats.user_id == user.id))
+        if stats is None:
+            raise
+        return stats
 
 
 def record_game_result(
