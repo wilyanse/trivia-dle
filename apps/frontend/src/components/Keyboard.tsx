@@ -28,8 +28,8 @@ export function Keyboard({ keyStates = {}, onKey, keyHeight = 52, disabled = fal
     let color = "var(--key-text)";
     let stripe = "transparent";
     let stripeStyle = "solid";
-    if (st === "correct") { background = "var(--correct)"; color = "#fff"; stripe = "rgba(255,255,255,.65)"; stripeStyle = "solid"; }
-    else if (st === "present") { background = "var(--present)"; color = "#fff"; stripe = "rgba(255,255,255,.65)"; stripeStyle = "dashed"; }
+    if (st === "correct") { background = "var(--correct)"; color = "var(--correct-on)"; stripe = "rgba(0,0,0,.35)"; stripeStyle = "solid"; }
+    else if (st === "present") { background = "var(--present)"; color = "var(--present-on)"; stripe = "rgba(0,0,0,.35)"; stripeStyle = "dashed"; }
     else if (st === "absent") { background = "var(--absent)"; color = "var(--absent-on)"; }
     return {
       flex: wide ? 1.7 : 1,

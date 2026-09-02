@@ -12,8 +12,8 @@ export type TileState =
   | "spacer";
 
 const STATE: Record<TileState, CSSProperties> = {
-  correct: { background: "var(--correct)", color: "var(--tile-on)" },
-  present: { background: "var(--present)", color: "var(--tile-on)" },
+  correct: { background: "var(--correct)", color: "var(--correct-on)" },
+  present: { background: "var(--present)", color: "var(--present-on)" },
   absent: { background: "var(--absent)", color: "var(--absent-on)" },
   input: { background: "var(--tile-input-bg)", color: "var(--text)", border: "2px solid var(--border-tile)" },
   cursor: { background: "transparent", color: "var(--text)", border: "2px solid var(--accent)" },
