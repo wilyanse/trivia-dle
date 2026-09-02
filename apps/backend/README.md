@@ -96,6 +96,7 @@ Everything is mounted under `/api`. The OpenAPI schema is published to
 All config is environment-driven — see [`.env.example`](./.env.example). Notable:
 `DATABASE_URL` (plain Postgres; Neon-compatible, no extensions), `JWT_SECRET`,
 `MIN_GUESS_INTERVAL_MS`, `MAX_GUESSES_PER_MINUTE`, `SEED_ON_STARTUP`, `OTDB_FETCH`,
+`ADMIN_API_KEY` (enables the admin write API; unset = disabled),
 `CORS_ORIGINS` (comma-separated allowlist; dev default `*`). CORS is **never
 credentialed** — auth is bearer-token, so a wildcard origin never combines with
 `access-control-allow-credentials`.
@@ -113,6 +114,27 @@ Seed content is bundled for fully-offline boot:
 OTDB rows carry no authored clues, so the loader **auto-generates a three-rung
 easy→hard clue ladder** for them: each rung adds new signal and none reveals the answer
 before the final clue (invariant pinned by `tests/test_seed_clues.py`).
+
+### Adding questions at runtime
+
+Beyond the bundled seed files, questions can be inserted directly into the catalog
+over HTTP via the **admin API** (`source="admin"`):
+
+- `POST /api/admin/questions` — insert one; returns the stored row.
+- `POST /api/admin/questions/bulk` — insert many; each item commits independently and
+  failures are reported per-item (`207 Multi-Status`).
+
+Both require the `X-Admin-Key` header to match `ADMIN_API_KEY`. **The API is disabled
+(503) whenever `ADMIN_API_KEY` is unset**, so it is closed by default. Grid structure
+is always derived server-side from the answer, and any omitted clue is filled from the
+same auto-clue ladder used for OTDB rows — so an admin row is indistinguishable from a
+seeded one to the selector and grader.
+
+```bash
+curl -X POST http://localhost:8000/api/admin/questions \
+  -H "X-Admin-Key: $ADMIN_API_KEY" -H "Content-Type: application/json" \
+  -d '{"category":"Science","question":"What force pulls objects toward Earth?","answer":"Gravity","difficulty":"easy"}'
+```
 
 ## Migrations
 

@@ -159,6 +159,226 @@
       "clue_1": "It is where papal conclaves are held.",
       "clue_2": "Its ceiling features 'The Creation of Adam'.",
       "clue_3": "It is named after Pope Sixtus IV."
+    },
+    {
+      "external_id": "curated-amazon-river",
+      "category": "Geography",
+      "difficulty": "medium",
+      "question": "Which South American river discharges more water than any other on Earth?",
+      "answer": "The Amazon River",
+      "accepted_answers": ["Amazon", "Amazon River"],
+      "clue_1": "It flows mostly through Brazil into the Atlantic Ocean.",
+      "clue_2": "It shares its name with a vast surrounding rainforest.",
+      "clue_3": "It shares its name with a famous online retailer."
+    },
+    {
+      "external_id": "curated-tokyo",
+      "category": "Geography",
+      "difficulty": "easy",
+      "question": "What is the capital and most populous city of Japan?",
+      "answer": "Tokyo",
+      "accepted_answers": ["Tokyo", "Edo"],
+      "clue_1": "It hosted the Summer Olympics in 1964 and 2021.",
+      "clue_2": "It sits on the island of Honshu.",
+      "clue_3": "It was formerly known as Edo."
+    },
+    {
+      "external_id": "curated-photosynthesis",
+      "category": "Science",
+      "difficulty": "medium",
+      "question": "What process do plants use to convert sunlight, water, and carbon dioxide into glucose and oxygen?",
+      "answer": "Photosynthesis",
+      "accepted_answers": ["Photosynthesis"],
+      "clue_1": "It takes place mainly in the chloroplasts of leaves.",
+      "clue_2": "The green pigment chlorophyll captures the light energy.",
+      "clue_3": "Its name combines Greek roots for 'light' and 'putting together'."
+    },
+    {
+      "external_id": "curated-gold",
+      "category": "Science",
+      "difficulty": "medium",
+      "question": "Which chemical element has the symbol Au and atomic number 79?",
+      "answer": "Gold",
+      "accepted_answers": ["Gold", "Aurum"],
+      "clue_1": "It is a dense, soft, yellow precious metal.",
+      "clue_2": "Its symbol comes from the Latin word 'aurum'.",
+      "clue_3": "Olympic winners receive a medal named for it."
+    },
+    {
+      "external_id": "curated-mitochondria",
+      "category": "Science",
+      "difficulty": "hard",
+      "question": "Which organelle is often called the 'powerhouse of the cell'?",
+      "answer": "The Mitochondria",
+      "accepted_answers": ["Mitochondria", "Mitochondrion"],
+      "clue_1": "It generates most of the cell's supply of ATP.",
+      "clue_2": "It has its own small circular DNA.",
+      "clue_3": "Its singular form ends in '-ion'."
+    },
+    {
+      "external_id": "curated-newton",
+      "category": "Science",
+      "difficulty": "medium",
+      "question": "Which English scientist formulated the laws of motion and universal gravitation?",
+      "answer": "Isaac Newton",
+      "accepted_answers": ["Newton"],
+      "clue_1": "A falling apple is famously linked to his insight on gravity.",
+      "clue_2": "The SI unit of force is named after him.",
+      "clue_3": "His first name is Isaac."
+    },
+    {
+      "external_id": "curated-orwell-1984",
+      "category": "Literature",
+      "difficulty": "medium",
+      "question": "Which George Orwell novel introduced Big Brother and the concept of the Thought Police?",
+      "answer": "Nineteen Eighty-Four",
+      "accepted_answers": ["1984", "Nineteen Eighty-Four"],
+      "clue_1": "It was published in 1949 and depicts a totalitarian superstate.",
+      "clue_2": "Its protagonist is Winston Smith.",
+      "clue_3": "Its title is a year in the 20th century."
+    },
+    {
+      "external_id": "curated-moby-dick",
+      "category": "Literature",
+      "difficulty": "hard",
+      "question": "Which Herman Melville novel follows Captain Ahab's hunt for a white whale?",
+      "answer": "Moby-Dick",
+      "accepted_answers": ["Moby Dick", "Moby-Dick"],
+      "clue_1": "It opens with the line 'Call me Ishmael.'",
+      "clue_2": "The obsessed captain is named Ahab.",
+      "clue_3": "It is named after the whale itself."
+    },
+    {
+      "external_id": "curated-french-revolution",
+      "category": "History",
+      "difficulty": "medium",
+      "question": "Which 1789 event, marked by the storming of the Bastille, began a decade of upheaval in France?",
+      "answer": "The French Revolution",
+      "accepted_answers": ["French Revolution"],
+      "clue_1": "Its rallying cry was 'Liberty, Equality, Fraternity'.",
+      "clue_2": "It led to the execution of King Louis XVI.",
+      "clue_3": "It shares its name with the country where it happened."
+    },
+    {
+      "external_id": "curated-cleopatra",
+      "category": "History",
+      "difficulty": "medium",
+      "question": "Who was the last active pharaoh of Ptolemaic Egypt, allied with Julius Caesar and Mark Antony?",
+      "answer": "Cleopatra",
+      "accepted_answers": ["Cleopatra", "Cleopatra VII"],
+      "clue_1": "She ruled Egypt in the first century BC.",
+      "clue_2": "Legend says she died from the bite of an asp.",
+      "clue_3": "Her name begins with the letter 'C'."
+    },
+    {
+      "external_id": "curated-berlin-wall",
+      "category": "History",
+      "difficulty": "medium",
+      "question": "Which barrier dividing a German city fell in 1989, symbolising the end of the Cold War?",
+      "answer": "The Berlin Wall",
+      "accepted_answers": ["Berlin Wall"],
+      "clue_1": "It separated a city into East and West for nearly three decades.",
+      "clue_2": "It was built by East Germany starting in 1961.",
+      "clue_3": "It is named after the German capital."
+    },
+    {
+      "external_id": "curated-colosseum",
+      "category": "Landmarks",
+      "difficulty": "medium",
+      "question": "Which ancient Roman amphitheatre once hosted gladiatorial contests for tens of thousands of spectators?",
+      "answer": "The Colosseum",
+      "accepted_answers": ["Colosseum", "Coliseum", "Flavian Amphitheatre"],
+      "clue_1": "It stands in the centre of Rome, Italy.",
+      "clue_2": "It was completed around 80 AD under the Flavian emperors.",
+      "clue_3": "Its name echoes the word 'colossal'."
+    },
+    {
+      "external_id": "curated-taj-mahal",
+      "category": "Landmarks",
+      "difficulty": "medium",
+      "question": "Which white marble mausoleum in Agra was built by Shah Jahan for his wife Mumtaz Mahal?",
+      "answer": "The Taj Mahal",
+      "accepted_answers": ["Taj Mahal"],
+      "clue_1": "It is one of the New Seven Wonders of the World.",
+      "clue_2": "It sits on the banks of the Yamuna River in India.",
+      "clue_3": "Its name ends with the word 'Mahal'."
+    },
+    {
+      "external_id": "curated-starry-night",
+      "category": "Art",
+      "difficulty": "medium",
+      "question": "Which swirling night-sky painting was created by Vincent van Gogh in 1889?",
+      "answer": "The Starry Night",
+      "accepted_answers": ["Starry Night", "De sterrennacht"],
+      "clue_1": "It depicts a village beneath a swirling blue sky.",
+      "clue_2": "Van Gogh painted it while at an asylum in Saint-Rémy.",
+      "clue_3": "Its title describes a sky full of stars at night."
+    },
+    {
+      "external_id": "curated-basketball-players",
+      "category": "Sports",
+      "difficulty": "easy",
+      "question": "How many players from one team are on the court at a time in a standard game of basketball?",
+      "answer": "Five",
+      "accepted_answers": ["Five", "5"],
+      "clue_1": "It is the same number as the fingers on one hand.",
+      "clue_2": "It is one fewer than the players on a volleyball side.",
+      "clue_3": "As a digit it is written '5'."
+    },
+    {
+      "external_id": "curated-world-cup",
+      "category": "Sports",
+      "difficulty": "medium",
+      "question": "Which international football tournament is held every four years by FIFA?",
+      "answer": "The World Cup",
+      "accepted_answers": ["World Cup", "FIFA World Cup"],
+      "clue_1": "Brazil has won it a record five times.",
+      "clue_2": "The winning nation lifts a golden trophy.",
+      "clue_3": "Its name suggests a cup contested by the whole world."
+    },
+    {
+      "external_id": "curated-oxygen",
+      "category": "Science",
+      "difficulty": "easy",
+      "question": "Which gas, making up about 21% of Earth's atmosphere, do humans need to breathe to survive?",
+      "answer": "Oxygen",
+      "accepted_answers": ["Oxygen", "O2"],
+      "clue_1": "Its chemical symbol is O.",
+      "clue_2": "Plants release it during photosynthesis.",
+      "clue_3": "Its name starts with the letter 'O'."
+    },
+    {
+      "external_id": "curated-nile",
+      "category": "Geography",
+      "difficulty": "medium",
+      "question": "Which northeastern African river is traditionally regarded as the longest in the world?",
+      "answer": "The Nile",
+      "accepted_answers": ["Nile", "Nile River"],
+      "clue_1": "It flows northward through Egypt into the Mediterranean Sea.",
+      "clue_2": "Ancient Egyptian civilisation flourished along its banks.",
+      "clue_3": "Its short name has just four letters."
+    },
+    {
+      "external_id": "curated-pride-and-prejudice",
+      "category": "Literature",
+      "difficulty": "medium",
+      "question": "Which Jane Austen novel follows Elizabeth Bennet and Mr Darcy?",
+      "answer": "Pride and Prejudice",
+      "accepted_answers": ["Pride and Prejudice"],
+      "clue_1": "It was first published in 1813.",
+      "clue_2": "It opens by noting a single rich man must want a wife.",
+      "clue_3": "Its title pairs two nouns each beginning with 'P'."
+    },
+    {
+      "external_id": "curated-diamond",
+      "category": "Science",
+      "difficulty": "medium",
+      "question": "Which naturally occurring form of carbon is the hardest known natural material?",
+      "answer": "Diamond",
+      "accepted_answers": ["Diamond"],
+      "clue_1": "It is prized as a gemstone in engagement rings.",
+      "clue_2": "It ranks 10, the top score, on the Mohs hardness scale.",
+      "clue_3": "It shares its name with a baseball infield's shape."
     }
   ]
 }

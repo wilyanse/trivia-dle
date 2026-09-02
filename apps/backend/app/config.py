@@ -30,6 +30,11 @@ class Settings(BaseSettings):
     # CORS (comma-separated; "*" allows all — dev default)
     cors_origins: str = "*"
 
+    # Admin write API (POST /api/admin/questions). Shared secret sent in the
+    # X-Admin-Key header. Empty (the default) DISABLES the admin API entirely, so
+    # it is never accidentally reachable — set ADMIN_API_KEY to turn it on.
+    admin_api_key: str = ""
+
     # Anti-cheat / rate limiting
     min_guess_interval_ms: int = 400
     max_guesses_per_minute: int = 40
