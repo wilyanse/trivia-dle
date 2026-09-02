@@ -1,9 +1,9 @@
 import type { WordCell } from "../game/logic";
 
-const CELL: Record<WordCell, { bg: string; mark: string }> = {
-  g: { bg: "var(--correct)", mark: "✓" },
-  y: { bg: "var(--present)", mark: "●" },
-  x: { bg: "var(--absent)", mark: "✕" },
+const CELL: Record<WordCell, { bg: string; fg: string; mark: string }> = {
+  g: { bg: "var(--correct)", fg: "var(--correct-on)", mark: "✓" },
+  y: { bg: "var(--present)", fg: "var(--present-on)", mark: "●" },
+  x: { bg: "var(--absent)", fg: "var(--absent-on)", mark: "✕" },
 };
 
 export function ShareGrid({ rows, size = 40 }: { rows: WordCell[][]; size?: number }) {
@@ -25,7 +25,7 @@ export function ShareGrid({ rows, size = 40 }: { rows: WordCell[][]; size?: numb
                   alignItems: "center",
                   justifyContent: "center",
                   flex: "0 0 auto",
-                  color: "#fff",
+                  color: s.fg,
                   fontSize: Math.round(size * 0.42),
                   lineHeight: 1,
                 }}
