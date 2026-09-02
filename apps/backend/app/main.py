@@ -33,10 +33,15 @@ app = FastAPI(
     redoc_url="/api/redoc",
 )
 
+# Auth is bearer-token (Authorization header), not cookies, so CORS credentials are
+# unnecessary. Keeping allow_credentials=False lets the permissive "*" dev default stay
+# safe: the browser will not attach cookies cross-origin, and the wildcard-origin +
+# credentials footgun (unsafe, and rejected by browsers anyway) cannot arise even if a
+# prod deploy ships with CORS_ORIGINS unset.
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origin_list,
-    allow_credentials=True,
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
