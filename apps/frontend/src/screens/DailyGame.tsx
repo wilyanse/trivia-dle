@@ -17,6 +17,7 @@ export interface TodaySummary {
   winningGuess: number | null;
   puzzleNumber: number;
   shareRows: WordCell[][];
+  scoreLabel: string; // "n/5" or "X/5" — precomputed so share text can't recompute it wrong
 }
 
 export interface DailyGameProps {
@@ -67,6 +68,7 @@ export function DailyGame({ onComplete }: DailyGameProps) {
       winningGuess: winningGuessNumber(state),
       puzzleNumber: state.puzzle_id,
       shareRows: shareRowsFor(state),
+      scoreLabel: scoreLabel(state),
     });
   }, [state, onComplete]);
 
@@ -92,7 +94,7 @@ export function DailyGame({ onComplete }: DailyGameProps) {
 
   const copyShare = async () => {
     if (!state || !isTerminal(state)) return;
-    const text = buildShareText(state.puzzle_id, shareRows, state.status === "won" ? "win" : "lose");
+    const text = buildShareText(state.puzzle_id, shareRows, scoreLabel(state));
     try { await navigator.clipboard.writeText(text); } catch { /* ignore */ }
   };
 
