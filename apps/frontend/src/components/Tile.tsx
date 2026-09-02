@@ -29,6 +29,14 @@ const MARK: Partial<Record<TileState, string>> = {
   absent: "✕",
 };
 
+// Screen-reader wording for judged tiles — mirrors STATE_NAME in Keyboard.tsx
+// so the board and the on-screen keyboard announce grades identically.
+const STATE_NAME: Partial<Record<TileState, string>> = {
+  correct: "correct",
+  present: "in answer, wrong spot",
+  absent: "not in answer",
+};
+
 export interface TileProps {
   char?: string;
   state: TileState;
@@ -51,11 +59,22 @@ export function Tile({ char = "", state, size = 44, showMark = false, animateIn 
     animation: animateIn ? "tdle-pop 0.28s ease both" : undefined,
   };
   const mark = showMark ? MARK[state] : undefined;
+  const label = STATE_NAME[state];
+  // Judged tiles announce their letter + grade; decorative tiles (spacers,
+  // pre-filled article/literal `locked` tiles, and empty/cursor slots) stay
+  // out of the a11y tree so a screen reader isn't flooded with noise.
+  const decorative = state === "spacer" || state === "locked" || !char;
   return (
-    <div className="tile" style={style} aria-hidden={state === "spacer" || !char}>
+    <div
+      className="tile"
+      style={style}
+      aria-hidden={decorative || undefined}
+      aria-label={label && char ? `${char}, ${label}` : undefined}
+    >
       {char}
       {mark && (
         <span
+          aria-hidden
           style={{
             position: "absolute",
             top: 4,
