@@ -10,14 +10,16 @@ Rules (DECISIONS 2026-08-21):
 
 from __future__ import annotations
 
+from datetime import UTC, date, datetime, timedelta
+
 from fastapi import HTTPException, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from ..game.match import levenshtein
 from ..game.normalize import normalize_loose
-from ..models import TopicOption, TopicVote, User
-from ..schemas import TopicOptionView, TopicPollView
+from ..models import Category, Question, TopicOption, TopicVote, User
+from ..schemas import TopicOptionView, TopicPollView, TopicStandingItem, TopicStandingsView
 
 MAX_POLL_CHOICES = 5
 
@@ -148,3 +150,67 @@ def toggle_vote(db: Session, user: User, option_id: int, *, add: bool) -> TopicP
         db.delete(existing)
     db.commit()
     return build_poll(db, user)
+
+
+# ------------------------------------------------------------------- admin (BE-018)
+def _utc_day_bounds(day: date) -> tuple[datetime, datetime]:
+    start = datetime(day.year, day.month, day.day, tzinfo=UTC)
+    return start, start + timedelta(days=1)
+
+
+def _votes_in_window(db: Session, start: datetime, end: datetime) -> dict[int, int]:
+    """Votes CAST within [start, end) per option — the daily demand signal the content
+    routine picks its winner from (not cumulative all-time votes)."""
+    rows = db.execute(
+        select(TopicVote.topic_option_id, func.count(TopicVote.id))
+        .where(TopicVote.created_at >= start, TopicVote.created_at < end)
+        .group_by(TopicVote.topic_option_id)
+    ).all()
+    return {option_id: count for option_id, count in rows}
+
+
+def _active_question_counts_by_name(db: Session) -> dict[str, int]:
+    """Active-question count per category, keyed by lowercased category name — so a
+    topic can be joined to 'how many questions already exist for it'."""
+    rows = db.execute(
+        select(func.lower(Category.name), func.count(Question.id))
+        .outerjoin(
+            Question, (Question.category_id == Category.id) & (Question.active.is_(True))
+        )
+        .group_by(Category.id, Category.name)
+    ).all()
+    return {name: count for name, count in rows}
+
+
+def daily_standings(db: Session, day: date) -> TopicStandingsView:
+    """Poll standings ranked by votes cast during ``day`` (UTC). The top entry is the
+    winning topic for that day — what the content routine should generate for."""
+    start, end = _utc_day_bounds(day)
+    window = _votes_in_window(db, start, end)
+    totals = _vote_counts(db)
+    q_counts = _active_question_counts_by_name(db)
+
+    items = [
+        TopicStandingItem(
+            id=o.id,
+            name=o.name,
+            status=o.status,  # type: ignore[arg-type]
+            votes=window.get(o.id, 0),
+            total_votes=totals.get(o.id, 0),
+            question_count=q_counts.get(o.name.lower(), 0),
+        )
+        for o in db.scalars(select(TopicOption))
+    ]
+    # Highest daily votes first; ties broken by all-time votes, then oldest option.
+    items.sort(key=lambda i: (-i.votes, -i.total_votes, i.id))
+    return TopicStandingsView(date=day, poll=items)
+
+
+def set_topic_status(db: Session, option_id: int, new_status: str) -> TopicOption:
+    option = db.get(TopicOption, option_id)
+    if option is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Topic option not found")
+    option.status = new_status
+    db.commit()
+    db.refresh(option)
+    return option
