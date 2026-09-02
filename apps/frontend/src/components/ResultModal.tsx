@@ -24,7 +24,7 @@ export function ResultModal({ state, scoreLabel, shareRows, countdown, onClose, 
   const cluesUsed = state.clues.length;
 
   const copy = async () => {
-    const text = buildShareText(state.puzzle_id, shareRows, win ? "win" : "lose");
+    const text = buildShareText(state.puzzle_id, shareRows, scoreLabel);
     try {
       await navigator.clipboard.writeText(text);
       setCopied(true);
@@ -35,7 +35,7 @@ export function ResultModal({ state, scoreLabel, shareRows, countdown, onClose, 
   };
 
   const share = async () => {
-    const text = buildShareText(state.puzzle_id, shareRows, win ? "win" : "lose");
+    const text = buildShareText(state.puzzle_id, shareRows, scoreLabel);
     if (navigator.share) {
       try {
         await navigator.share({ text });

@@ -56,7 +56,7 @@ export default function App() {
 
   const shareToday = async () => {
     if (!today) return;
-    const text = buildShareText(today.puzzleNumber, today.shareRows, today.won ? "win" : "lose");
+    const text = buildShareText(today.puzzleNumber, today.shareRows, today.scoreLabel);
     if (navigator.share) {
       try { await navigator.share({ text }); return; } catch { /* fall through */ }
     }

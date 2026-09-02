@@ -57,9 +57,8 @@ export const SHARE_EMOJI: Record<WordCell, string> = { g: "🟩", y: "🟨", x: 
 export function buildShareText(
   puzzleNumber: number,
   rows: WordCell[][],
-  result: "win" | "lose",
+  scoreLabel: string,
 ): string {
-  const score = result === "win" ? `${rows.length}/5` : "X/5";
   const grid = rows.map((r) => r.map((c) => SHARE_EMOJI[c]).join("")).join("\n");
-  return `Triviadle #${puzzleNumber}  ${score}\n${grid}\ntriviadle.app`;
+  return `Triviadle #${puzzleNumber}  ${scoreLabel}\n${grid}\ntriviadle.app`;
 }
