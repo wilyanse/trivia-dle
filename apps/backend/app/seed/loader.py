@@ -64,13 +64,89 @@ def _upsert_question(db: Session, *, source: str, external_id: str, defaults: di
     return True
 
 
-def _auto_clues(answer: str, category: str) -> tuple[str, str, str]:
-    """Escalating clues for content that ships without hand-written ones (OTDB)."""
+_VOWELS = frozenset("AEIOU")
+_YEAR_RE = re.compile(r"\b(1[0-9]{3}|20[0-9]{2})\b")
+
+
+def _era_hint(answer: str) -> str | None:
+    """A decade/century hint when the answer text carries a 4-digit year.
+
+    Pure-number answers never reach here (the importer skips answers whose core is
+    empty), so this only fires on mixed text like "July 1969" — but when it does it
+    is a genuinely new signal that a bare noun could never give.
+    """
+    match = _YEAR_RE.search(answer)
+    if match is None:
+        return None
+    year = int(match.group(0))
+    decade = (year // 10) * 10
+    century = year // 100 + 1
+    return f"It dates to the {decade}s ({century}th century)."
+
+
+def _composition_hint(core: str) -> str:
+    """Vowel/consonant split — new because the grid only ever shows total length."""
+    vowels = sum(1 for ch in core if ch in _VOWELS)
+    consonants = len(core) - vowels
+    return (
+        f"The answer has {vowels} vowel{'' if vowels == 1 else 's'} "
+        f"and {consonants} consonant{'' if consonants == 1 else 's'}."
+    )
+
+
+def _word_letters(s) -> list[str]:
+    """Judged letters for each word, sliced out of the concatenated core in order."""
+    out: list[str] = []
+    offset = 0
+    for length in s.lens:
+        out.append(s.core[offset : offset + length])
+        offset += length
+    return out
+
+
+def _skeleton_hint(s) -> str:
+    """Masked skeleton: first letter of every word plus safe last letters.
+
+    Reveals strictly more than clue_2 (which gives only the whole answer's first
+    letter) yet never every judged letter — the last letter is only unmasked when
+    the word is long enough to keep at least one interior letter hidden. If that
+    still leaves nothing masked (a degenerate all-1-letter answer), we fall back to
+    bare initials so the full answer is never leaked before the game ends.
+    """
+    parts: list[str] = []
+    for letters in _word_letters(s):
+        length = len(letters)
+        if length == 0:
+            continue
+        revealed = [False] * length
+        revealed[0] = True
+        if length >= 4:
+            revealed[-1] = True
+        parts.append("".join(letters[i] if revealed[i] else "_" for i in range(length)))
+    skeleton = " ".join(parts)
+    if "_" not in skeleton:  # every letter would be exposed — reveal only initials
+        skeleton = " ".join(
+            letters[0] + "_" * (len(letters) - 1) for letters in _word_letters(s) if letters
+        )
+    return f"The answer looks like: {skeleton}"
+
+
+def _auto_clues(answer: str) -> tuple[str, str, str]:
+    """Escalating clues for content that ships without hand-written ones (OTDB).
+
+    The player already sees the category and difficulty on the card, and the word
+    and letter counts the moment they submit guess 1, so those carry no incremental
+    help. This ladder deliberately adds a *new* signal at each rung and never leaks
+    the full answer before the final clue:
+
+        clue_1  coarse   – era hint for dated answers, else vowel/consonant split
+        clue_2  mid      – the answer's first letter
+        clue_3  fine     – a partially-masked skeleton (still short of the answer)
+    """
     s = build_structure(answer)
-    initials = " ".join(w[0].upper() for w in s.words if w)
-    clue_1 = f"Category: {category}."
-    clue_2 = f"{s.word_count} word(s), {s.core_length} letters in total."
-    clue_3 = f"The words start with: {initials}."
+    clue_1 = _era_hint(answer) or _composition_hint(s.core)
+    clue_2 = f"It starts with the letter '{s.core[0]}'." if s.core else "It starts with a symbol."
+    clue_3 = _skeleton_hint(s)
     return clue_1, clue_2, clue_3
 
 
@@ -117,7 +193,7 @@ def _import_otdb_results(db: Session, results: list[dict], meta: dict) -> int:
             # Skip answers with no gradeable letters (e.g. pure "True"/"False" edge cases).
             continue
         category = _get_or_create_category(db, category_name)
-        clue_1, clue_2, clue_3 = _auto_clues(answer, category_name)
+        clue_1, clue_2, clue_3 = _auto_clues(answer)
         defaults = {
             "category_id": category.id,
             "difficulty": row.get("difficulty"),
