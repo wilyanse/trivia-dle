@@ -196,6 +196,31 @@ class TopicPollView(BaseModel):
     total_votes: int
 
 
+class TopicStandingItem(BaseModel):
+    """One topic in the admin standings for a given day."""
+
+    id: int
+    name: str
+    status: TopicStatus
+    votes: int = Field(..., description="Votes CAST during the day (the demand signal).")
+    total_votes: int = Field(..., description="All-time votes, for context.")
+    question_count: int = Field(
+        ..., description="Active questions already in the matching category."
+    )
+
+
+class TopicStandingsView(BaseModel):
+    """Poll standings for one UTC day, ranked by that day's votes. `poll[0]` is the
+    winning topic the content routine should generate for."""
+
+    date: date
+    poll: list[TopicStandingItem] = Field(default_factory=list)
+
+
+class TopicUpdate(BaseModel):
+    status: TopicStatus
+
+
 # ------------------------------------------------------------------ admin (BE-018)
 Difficulty = Literal["easy", "medium", "hard"]
 
@@ -221,6 +246,25 @@ class QuestionCreate(BaseModel):
     attribution: str | None = Field(default=None, max_length=255)
     license: str | None = Field(default=None, max_length=120)
     active: bool = True
+    allow_similar: bool = Field(
+        default=False,
+        description="Skip the near-duplicate guard (same-category text-similarity check).",
+    )
+
+
+class QuestionUpdate(BaseModel):
+    """Partial update — only the fields present are changed. Editing `answer`
+    recomputes the grid structure server-side."""
+
+    category: str | None = Field(default=None, min_length=1, max_length=120)
+    question: str | None = Field(default=None, min_length=1)
+    answer: str | None = Field(default=None, min_length=1, max_length=255)
+    difficulty: Difficulty | None = None
+    accepted_answers: list[str] | None = None
+    clue_1: str | None = None
+    clue_2: str | None = None
+    clue_3: str | None = None
+    active: bool | None = None
 
 
 class QuestionView(BaseModel):

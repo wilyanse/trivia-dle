@@ -7,12 +7,15 @@ partial-success bulk path.
 
 from __future__ import annotations
 
+from datetime import UTC, datetime, time, timedelta
+
 import pytest
 from sqlalchemy import delete, select
 
 from app import models
 from app.config import get_settings
 from app.db import SessionLocal
+from app.game.selector import utc_today
 
 ADMIN_KEY = "test-admin-key"
 
@@ -173,3 +176,145 @@ def test_bulk_partial_success(client, admin_headers, db):
         select(models.Question).where(models.Question.answer_text == "Oxygen")
     )
     assert count is not None
+
+
+# ------------------------------------------------------------- near-duplicate guard
+def test_near_duplicate_rejected(client, admin_headers):
+    assert client.post("/api/admin/questions", json=_payload(), headers=admin_headers).status_code == 201
+    # Same category, trivially reworded question (only punctuation differs after
+    # normalization) with a different answer -> caught by the text-similarity backstop.
+    reworded = _payload(
+        question="What force pulls objects toward the Earth's centre??",
+        answer="Weight",
+    )
+    resp = client.post("/api/admin/questions", json=reworded, headers=admin_headers)
+    assert resp.status_code == 409, resp.text
+    assert "near-identical" in resp.json()["detail"].lower()
+
+
+def test_allow_similar_bypasses_guard(client, admin_headers):
+    assert client.post("/api/admin/questions", json=_payload(), headers=admin_headers).status_code == 201
+    reworded = _payload(
+        question="What force pulls objects toward the Earth's centre??",
+        answer="Weight",
+        allow_similar=True,
+    )
+    assert client.post("/api/admin/questions", json=reworded, headers=admin_headers).status_code == 201
+
+
+def test_near_duplicate_scoped_to_category(client, admin_headers):
+    assert client.post("/api/admin/questions", json=_payload(), headers=admin_headers).status_code == 201
+    # Identical text but a DIFFERENT category is allowed — the guard is per-category.
+    other = _payload(category="Physics Trivia", answer="Weight")
+    assert client.post("/api/admin/questions", json=other, headers=admin_headers).status_code == 201
+
+
+# --------------------------------------------------------------------- list/get
+def test_list_by_category_and_source(client, admin_headers):
+    client.post("/api/admin/questions", json=_payload(), headers=admin_headers)
+    rows = client.get(
+        "/api/admin/questions?category=Science&source=admin", headers=admin_headers
+    ).json()
+    assert rows, "expected the admin-inserted Science question"
+    assert all(r["category"] == "Science" and r["source"] == "admin" for r in rows)
+    assert any(r["answer"] == "Gravity" for r in rows)
+
+
+def test_list_requires_key(client, admin_key):
+    assert client.get("/api/admin/questions").status_code == 401
+
+
+def test_list_disabled_by_default(client):
+    assert client.get("/api/admin/questions").status_code == 503
+
+
+# ------------------------------------------------------------------ patch/delete
+def test_patch_deactivate(client, admin_headers):
+    qid = client.post("/api/admin/questions", json=_payload(), headers=admin_headers).json()["id"]
+    body = client.patch(
+        f"/api/admin/questions/{qid}", json={"active": False}, headers=admin_headers
+    ).json()
+    assert body["active"] is False
+
+
+def test_patch_answer_recomputes_structure(client, admin_headers):
+    qid = client.post("/api/admin/questions", json=_payload(), headers=admin_headers).json()["id"]
+    body = client.patch(
+        f"/api/admin/questions/{qid}", json={"answer": "Mount Everest"}, headers=admin_headers
+    ).json()
+    assert body["answer"] == "Mount Everest"
+    assert body["word_count"] == 2
+    assert body["lens"] == [5, 7]  # MOUNT EVEREST
+
+
+def test_patch_unknown_404(client, admin_headers):
+    assert client.patch(
+        "/api/admin/questions/999999", json={"active": False}, headers=admin_headers
+    ).status_code == 404
+
+
+def test_delete_question(client, admin_headers, db):
+    qid = client.post("/api/admin/questions", json=_payload(), headers=admin_headers).json()["id"]
+    assert client.delete(f"/api/admin/questions/{qid}", headers=admin_headers).status_code == 204
+    assert db.get(models.Question, qid) is None
+
+
+# ------------------------------------------------------ topic standings + status
+def _yesterday_at_noon() -> datetime:
+    return datetime.combine(utc_today() - timedelta(days=1), time(12, 0), tzinfo=UTC)
+
+
+def _today_at_noon() -> datetime:
+    return datetime.combine(utc_today(), time(12, 0), tzinfo=UTC)
+
+
+def test_standings_winner_is_previous_day(client, admin_headers, db):
+    space = models.TopicOption(name="Space", norm_name="space", status="queued")
+    ocean = models.TopicOption(name="Ocean", norm_name="ocean", status="queued")
+    db.add_all([space, ocean])
+    db.commit()
+    db.refresh(space)
+    db.refresh(ocean)
+
+    users = [models.User(is_guest=False) for _ in range(3)]
+    db.add_all(users)
+    db.commit()
+    for u in users:
+        db.refresh(u)
+
+    y = _yesterday_at_noon()
+    # Yesterday: Space 2 votes, Ocean 1.
+    db.add(models.TopicVote(topic_option_id=space.id, user_id=users[0].id, created_at=y))
+    db.add(models.TopicVote(topic_option_id=space.id, user_id=users[1].id, created_at=y))
+    db.add(models.TopicVote(topic_option_id=ocean.id, user_id=users[2].id, created_at=y))
+    # Today: Ocean surges — must NOT change yesterday's winner.
+    db.add(
+        models.TopicVote(
+            topic_option_id=ocean.id, user_id=users[0].id, created_at=_today_at_noon()
+        )
+    )
+    db.commit()
+
+    body = client.get("/api/admin/topics/standings", headers=admin_headers).json()
+    assert body["poll"][0]["name"] == "Space"
+    assert body["poll"][0]["votes"] == 2
+    # Ocean's window count is yesterday-only (1), not including today's surge.
+    ocean_row = next(p for p in body["poll"] if p["name"] == "Ocean")
+    assert ocean_row["votes"] == 1
+    assert ocean_row["total_votes"] == 2  # all-time includes today's vote
+
+
+def test_patch_topic_status(client, admin_headers, db):
+    opt = models.TopicOption(name="Space", norm_name="space", status="queued")
+    db.add(opt)
+    db.commit()
+    db.refresh(opt)
+
+    body = client.patch(
+        f"/api/admin/topics/{opt.id}", json={"status": "live"}, headers=admin_headers
+    ).json()
+    assert body["status"] == "live"
+
+    assert client.patch(
+        "/api/admin/topics/999999", json={"status": "live"}, headers=admin_headers
+    ).status_code == 404

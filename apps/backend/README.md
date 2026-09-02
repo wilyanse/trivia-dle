@@ -115,26 +115,54 @@ OTDB rows carry no authored clues, so the loader **auto-generates a three-rung
 easy→hard clue ladder** for them: each rung adds new signal and none reveals the answer
 before the final clue (invariant pinned by `tests/test_seed_clues.py`).
 
-### Adding questions at runtime
+### Adding questions at runtime — the admin API
 
-Beyond the bundled seed files, questions can be inserted directly into the catalog
-over HTTP via the **admin API** (`source="admin"`):
+Beyond the bundled seed files, questions can be managed directly in the catalog
+(`source="admin"`) over HTTP. Every endpoint requires the `X-Admin-Key` header to match
+`ADMIN_API_KEY`, and **the whole surface is disabled (503) whenever `ADMIN_API_KEY` is
+unset** — closed by default. Grid structure is always derived server-side from the
+answer, and any omitted clue is filled from the same auto-clue ladder used for OTDB
+rows, so an admin row is indistinguishable from a seeded one to the selector and grader.
 
-- `POST /api/admin/questions` — insert one; returns the stored row.
-- `POST /api/admin/questions/bulk` — insert many; each item commits independently and
-  failures are reported per-item (`207 Multi-Status`).
-
-Both require the `X-Admin-Key` header to match `ADMIN_API_KEY`. **The API is disabled
-(503) whenever `ADMIN_API_KEY` is unset**, so it is closed by default. Grid structure
-is always derived server-side from the answer, and any omitted clue is filled from the
-same auto-clue ladder used for OTDB rows — so an admin row is indistinguishable from a
-seeded one to the selector and grader.
+| Method & path | Purpose |
+| --- | --- |
+| `POST /api/admin/questions` | Insert one question. |
+| `POST /api/admin/questions/bulk` | Insert many; each commits independently, per-item failures reported (`207`). |
+| `GET /api/admin/questions?category=&source=&active=&limit=&offset=` | List questions (newest first) — feed existing ones into a generator to avoid duplicates. |
+| `PATCH /api/admin/questions/{id}` | Partial edit (deactivate, fix a clue, change the answer → structure recomputed). |
+| `DELETE /api/admin/questions/{id}` | Remove a question (`204`). |
+| `GET /api/admin/topics/standings?day=` | Poll standings ranked by votes **cast on that UTC day** (default: yesterday). `poll[0]` is that day's winner. |
+| `PATCH /api/admin/topics/{id}` | Advance a topic's lifecycle (`queued → generating → live`). |
 
 ```bash
 curl -X POST http://localhost:8000/api/admin/questions \
   -H "X-Admin-Key: $ADMIN_API_KEY" -H "Content-Type: application/json" \
   -d '{"category":"Science","question":"What force pulls objects toward Earth?","answer":"Gravity","difficulty":"easy"}'
 ```
+
+#### De-duplication
+
+Two layers guard against duplicate questions, which matters because a popular topic can
+win on many days and be generated for repeatedly:
+
+1. **Generation-time (primary):** call `GET /api/admin/questions?category=…` first and
+   pass the existing questions into the generator's prompt so it avoids *semantic*
+   duplicates (the same fact asked differently — only the model can catch these).
+2. **Server-side backstop:** `POST` rejects (`409`) a question whose text is identical or
+   near-identical (loose-normalized, small edit distance) to an existing **active**
+   question **in the same category**. Set `"allow_similar": true` to override. An exact
+   `(source, external_id)` clash is also a `409`; `external_id` defaults to a content hash.
+
+#### Recurring content routine
+
+The intended consumer is a scheduled Claude routine that grows the catalog by demand:
+
+1. `GET /api/admin/topics/standings` → read `poll[0]` (yesterday's most-voted topic).
+2. `GET /api/admin/questions?category=<topic>` → gather what already exists.
+3. Generate fresh, non-duplicate questions for the topic.
+4. `POST /api/admin/questions/bulk` → insert them.
+5. `PATCH /api/admin/topics/{id}` → mark the topic `live`. Live topics **stay** in the
+   poll: one that keeps winning simply signals demand for *more* questions next time.
 
 ## Migrations
 
