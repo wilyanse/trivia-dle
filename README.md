@@ -412,6 +412,20 @@ consider API Gateway HTTP API instead of ALB if backend stays small.
   rejected with **403** (anti-brigade), anon with **401**; reads are public with
   `voted=false` when not signed in. Option status is `queued|generating|live` (admin
   promotion is BE-021, out of scope here).
+- **2026-09-02** — **Credentialed CORS disabled (BE-012 security).** Auth is
+  bearer-token, so the API never needs cookie/credentialed CORS. The dev-default
+  wildcard origin (`CORS_ORIGINS="*"`) still answers cross-origin requests but must
+  **never** advertise `access-control-allow-credentials: true` — a policy browsers
+  reject outright and a wildcard footgun. Locked in by `apps/backend/tests/test_cors.py`.
+- **2026-09-02** — **Auto-clue ladder invariant (BE-003).** OTDB-seeded questions get
+  auto-generated clues that form a genuine **easy→hard ladder**: each rung adds new
+  signal and none leaks the full answer before the final clue. Pinned by
+  `apps/backend/tests/test_seed_clues.py`.
+- **2026-09-02** — **Accessibility hardening (FE-002 / FE-018).** Graded board tiles are
+  announced to screen readers (per-tile aria labels) and tile + on-screen keyboard
+  feedback colors meet **WCAG AA** contrast — the first slice of the a11y pass (FE-018
+  stays open for full keyboard nav, reduced-motion, i18n). Also fixed a frontend
+  shared-score bug that under-reported wins solved on guesses 2–5.
 
 ---
 
@@ -470,6 +484,11 @@ _Append status changes here (newest at bottom). Format:
 - 2026-08-27 · OPS-004 · REVIEW · CI gains a frontend job: npm ci → typecheck (`tsc -b --noEmit`) → `vite build`. Backend jobs unchanged. Verified locally (typecheck + build green).
 - 2026-08-27 · OPS-020 · REVIEW · Cloudflare Pages deploy implemented in CD (`deploy-frontend`: build → `wrangler pages deploy apps/frontend/dist`), secret-gated. No longer BLOCKED — apps/frontend integrated.
 - 2026-08-27 · OPS-023 · REVIEW · CD extended: independent frontend gate (Pages) alongside backend (migrate → Render). Either half deploys once its own secrets exist; both skip cleanly otherwise.
+- 2026-09-02 · BE-003 · REVIEW · Auto-clue ladder: auto-generated OTDB clues now ramp easy→hard — each rung adds new signal, none leaks the answer before the final clue. Pinned by tests/test_seed_clues.py. (Merged from claude/triviadle-auto-clues.)
+- 2026-09-02 · BE-012 · TODO · CORS hardened: credentialed CORS disabled so the wildcard dev origin can never combine with access-control-allow-credentials (browser-rejected + a security footgun). tests/test_cors.py. Broader 12-factor/portability ticket still open. (Merged from claude/triviadle-cors-hardening.)
+- 2026-09-02 · FE-007 · DONE · Fixed shared-score bug that under-reported wins solved on guesses 2–5; share.test.ts added. (Merged from claude/triviadle-shared-score-fix.)
+- 2026-09-02 · FE-018 · IN PROGRESS · Screen-reader labels for graded board tiles (per-tile aria) landed. Remaining: full keyboard nav, reduced-motion, i18n string extraction. (Merged from claude/triviadle-tile-a11y-labels.)
+- 2026-09-02 · FE-002 · DONE · WCAG AA contrast fixed on tile + on-screen keyboard feedback colors. (Merged from claude/triviadle-wcag-contrast.)
 
 ---
 

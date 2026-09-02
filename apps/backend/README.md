@@ -4,7 +4,9 @@ Phase-0 backend for Triviadle — a daily trivia × Wordle game. Server-authorit
 grading, local email/password + JWT auth, guest play, stats/streaks, and a seeded
 daily puzzle that rolls over at **00:00 UTC**.
 
-Implements tickets **BE-001 … BE-010** (see the repo `README.md` tracker).
+Implements tickets **BE-001 … BE-010** plus **BE-013** (practice), **BE-015** (profile &
+preferences), and **BE-016** (topic requests / voting). See the repo `README.md` tracker
+and [`docs/TICKETS.md`](../../docs/TICKETS.md) for status.
 
 ## Quick start (Docker — recommended)
 
@@ -69,6 +71,10 @@ Everything is mounted under `/api`. The OpenAPI schema is published to
 | `POST /api/auth/refresh` | Exchange a refresh token for a new pair. |
 | `POST /api/auth/merge` | Merge a guest's history into the authenticated account. |
 | `GET /api/stats` | played, win %, current/max streak, guess distribution. Requires auth. |
+| `POST /api/practice` · `POST /api/practice/{session_id}/guess` · `GET /api/practice/{session_id}` | Non-daily practice sessions — same grading + reveal rules as the daily, but **separate stats that never touch the daily streak**. Opaque session token; category filter + `allow_repeats` with graceful fallback. Requires an identity (guest token is fine). |
+| `GET /api/me` · `PATCH /api/me` | Read/update profile: display name, `allow_repeats`, category opt-in. Auth-only (401 for anon). `PATCH` is partial and replaces the whole opt-in set when `categories` is sent. |
+| `GET /api/categories` | Every seeded category with its live active-question count. Public. |
+| `GET /api/topics` · `POST /api/topics` · `POST`/`DELETE /api/topics/{id}/vote` | Single global poll (≤5 choices): a request fuzzy-matches an existing choice (casts a vote) or creates one if there's room (else 409); 1 vote/user/option. Voting needs a **real account** (guest → 403, anon → 401); reads are public. |
 | `GET /health`, `GET /api/health` | Liveness. |
 
 ### The game mechanic (server-authoritative)
@@ -89,7 +95,10 @@ Everything is mounted under `/api`. The OpenAPI schema is published to
 
 All config is environment-driven — see [`.env.example`](./.env.example). Notable:
 `DATABASE_URL` (plain Postgres; Neon-compatible, no extensions), `JWT_SECRET`,
-`MIN_GUESS_INTERVAL_MS`, `MAX_GUESSES_PER_MINUTE`, `SEED_ON_STARTUP`, `OTDB_FETCH`.
+`MIN_GUESS_INTERVAL_MS`, `MAX_GUESSES_PER_MINUTE`, `SEED_ON_STARTUP`, `OTDB_FETCH`,
+`CORS_ORIGINS` (comma-separated allowlist; dev default `*`). CORS is **never
+credentialed** — auth is bearer-token, so a wildcard origin never combines with
+`access-control-allow-credentials`.
 
 ## Content & attribution
 
@@ -100,6 +109,10 @@ Seed content is bundled for fully-offline boot:
 - **Open Trivia DB** snapshot (`app/seed/data/otdb_snapshot.json`) — **CC BY-SA 4.0**;
   attribution and license are preserved on every imported row. Set `OTDB_FETCH=true`
   to additionally top up from the live OpenTDB API when networking is allowed.
+
+OTDB rows carry no authored clues, so the loader **auto-generates a three-rung
+easy→hard clue ladder** for them: each rung adds new signal and none reveals the answer
+before the final clue (invariant pinned by `tests/test_seed_clues.py`).
 
 ## Migrations
 
@@ -121,7 +134,7 @@ app/
   deps.py            auth (required/optional) + rate limiter deps
   game/              normalize · grading · match · selector  (the REFERENCE mechanic)
   services/          game session orchestration · stats/streaks
-  routers/           daily · auth · stats · health
+  routers/           daily · auth · stats · practice · profile · topics · health
   seed/              loader + bundled data (curated + OTDB snapshot)
 alembic/             migrations
 tests/               pure logic + API/auth/stats (SQLite-backed)

@@ -77,6 +77,20 @@ _Initialized: 2026-08-21._
   workspaces; we standardize on **npm workspaces** instead, to reuse the frontend's
   committed `package-lock.json` (one root lockfile) and because `.claude/launch.json`
   already drives `npm run dev`. Backend deps stay on **uv**.
+- **2026-09-02** — **Credentialed CORS disabled (BE-012 security).** Auth is
+  bearer-token, so the API never needs cookie/credentialed CORS. The dev-default
+  wildcard origin (`CORS_ORIGINS="*"`) stays usable cross-origin but must **never**
+  advertise `access-control-allow-credentials: true` — a policy browsers reject outright
+  and a wildcard footgun. Locked in by `apps/backend/tests/test_cors.py`.
+- **2026-09-02** — **Auto-clue ladder invariant (BE-003).** OTDB-seeded questions get
+  auto-generated clues that form a genuine **easy→hard ladder**: each rung adds new
+  signal and none leaks the full answer before the final clue. Pinned by
+  `apps/backend/tests/test_seed_clues.py`.
+- **2026-09-02** — **Accessibility hardening (FE-002 / FE-018).** Graded board tiles are
+  announced to screen readers (per-tile aria labels), and tile + on-screen keyboard
+  feedback colors meet **WCAG AA** contrast. First slice of the a11y pass; FE-018 stays
+  open for full keyboard nav, reduced-motion, and i18n string extraction. (Also fixed a
+  frontend shared-score bug that under-reported wins solved on guesses 2–5.)
 
 ### Resolved open questions (2026-08-21)
 

@@ -23,12 +23,12 @@
 | ID | Phase | Pri | Status | Title | Notes / acceptance |
 |----|:-----:|:---:|:------:|-------|--------------------|
 | FE-001 | 0 | P0 | DONE | Scaffold Vite + React + TS app | Router, base layout, env config, lint/format, Vitest. |
-| FE-002 | 0 | P0 | DONE | Design system + theme | Tokens, light/dark, accessible tile colors (🟩/🟨/⬜ must pass contrast + not rely on color alone). |
+| FE-002 | 0 | P0 | DONE | Design system + theme | Tokens, light/dark, accessible tile colors (🟩/🟨/⬜ must pass contrast + not rely on color alone). **WCAG AA contrast fixed** on tile + keyboard feedback colors (2026-09-02). |
 | FE-003 | 0 | P0 | DONE | Game board — guess 1 (free-form) | Any-length text input, submit, show question + blank line, no color. |
 | FE-004 | 0 | P0 | DONE | Game board — letter grid (guesses 2–5) | Length-locked input; **spaces/punctuation/leading articles pre-filled & non-editable**; per-letter tile coloring; on-screen + physical keyboard states. |
 | FE-005 | 0 | P0 | DONE | Progressive clue panel | Reveal clue #1/#2/#3 on guesses 3/4/5; persists. |
 | FE-006 | 0 | P0 | DONE | Game state + local persistence | Server-authoritative state persisted per identity (guest token in localStorage) + DailyState cached by UTC date; resumes mid-game and locks a finished daily (replay blocked). |
-| FE-007 | 0 | P0 | DONE | Win/lose + share card | Emoji-grid share (no spoilers), copy-to-clipboard, reveal answer on loss. |
+| FE-007 | 0 | P0 | DONE | Win/lose + share card | Emoji-grid share (no spoilers), copy-to-clipboard, reveal answer on loss. **Fixed** shared-score bug that under-reported wins solved on guesses 2–5 (2026-09-02). |
 | FE-008 | 0 | P0 | DONE | Auth screens (local) | Wired to local JWT endpoints: guest (lazy), signup (guest upgraded in place), login (guest history merged), logout; loading + error states. |
 | FE-021 | 0 | P2 | DONE | Donate ("buy me a coffee") link | Footer button + optional small modal; opens external donation page (Ko-fi / BMC / GH Sponsors) in a new tab (`rel="noopener"`); URL from config/env; accessible label + coffee icon. **No in-app payment handling.** |
 | FE-009 | 0 | P1 | DONE | Stats modal | Wired to `GET /api/stats` (auth-only); streak, max streak, win %, guess-distribution histogram (loss bar reconstructed = played − wins), played count; loading + error states. |
@@ -39,7 +39,7 @@
 | FE-015 | 2 | P2 | TODO | Play history browser | Past dailies, results, replays (practice only). |
 | FE-016 | 3 | P2 | DONE | Topic request + voting UI | Wired to `GET/POST /api/topics` + `POST/DELETE /api/topics/{id}/vote`; free-form request (fuzzy-match=vote, new choice otherwise), upvote toggle, status chips, empty/loading/error states; account-only actions (guests see a sign-in prompt). |
 | FE-017 | 3 | P2 | TODO | Moderation/QA review UI (admin) | Approve/reject generated questions; flag content. |
-| FE-018 | 4 | P2 | TODO | Accessibility & i18n pass | Full keyboard, screen-reader tile labels, reduced-motion, string extraction. |
+| FE-018 | 4 | P2 | IN PROGRESS | Accessibility & i18n pass | **Screen-reader tile labels landed** (graded tiles announced) + **WCAG-AA** tile/keyboard contrast (2026-09-02). Remaining: full keyboard nav, reduced-motion, i18n string extraction. |
 | FE-019 | 4 | P3 | TODO | PWA / offline shell + install | Cache app shell; offline state. |
 | FE-020 | 4 | P3 | TODO | Leaderboards view | Daily/weekly, opt-in display name. |
 | FE-012 | MIG | P1 | TODO | Swap auth to Cognito | AWS-migration only. Replace local JWT flow; token refresh; keep guest play. |
@@ -56,7 +56,7 @@
 |----|:-----:|:---:|:------:|-------|--------------------|
 | BE-001 | 0 | P0 | REVIEW | Scaffold FastAPI service | Config, health check, structured logging, pytest, OpenAPI on. |
 | BE-002 | 0 | P0 | REVIEW | Postgres schema + migrations | `users`, `questions`, `daily_puzzles`, `plays/guesses`, `stats`, `categories`. Alembic. |
-| BE-003 | 0 | P0 | REVIEW | Seed loader | Import **Open Trivia DB** (CC BY-SA 4.0, attribution in footer) + curated set; tag categories. |
+| BE-003 | 0 | P0 | REVIEW | Seed loader | Import **Open Trivia DB** (CC BY-SA 4.0, attribution in footer) + curated set; tag categories. Auto-generated OTDB clues now form a real **easy→hard ladder** — new signal each rung, never leaks the answer before the final clue (2026-09-02). |
 | BE-004 | 0 | P0 | REVIEW | Daily puzzle selector | Deterministic pick per UTC date; one `daily_puzzles` row; never repeats a used question. |
 | BE-005 | 0 | P0 | REVIEW | Answer normalization + match engine | **Case-insensitive**; punctuation + leading articles pre-filled (never judged); spaces pre-filled; derive core-letter char-count. Unit-tested. |
 | BE-006 | 0 | P0 | REVIEW | Guess evaluation endpoint | Server-authoritative per-letter 🟩/🟨/⬜; **guess 1 = fuzzy/synonym match**; never leaks answer; enforce per-guess input rules. |
@@ -64,7 +64,7 @@
 | BE-008 | 0 | P0 | REVIEW | Local auth (email/pw + JWT) | argon2/bcrypt hashing, signup/login/refresh, guest→account merge. |
 | BE-009 | 0 | P0 | REVIEW | Stats & streak service | Update on completion; streak resets on missed UTC day; guess distribution. |
 | BE-010 | 0 | P1 | REVIEW | Anti-cheat basics | Answer never sent to client; rate-limit guesses; server-side length validation. |
-| BE-012 | 1 | P1 | TODO | 12-factor config + portability | Env-only config (works on Render now, ECS later); DB via connection-string secret; storage via S3-compatible client (R2 now → S3 later); CORS for the SPA origin. |
+| BE-012 | 1 | P1 | TODO | 12-factor config + portability | Env-only config (works on Render now, ECS later); DB via connection-string secret; storage via S3-compatible client (R2 now → S3 later); CORS for the SPA origin. **CORS hardened**: credentialed CORS disabled so a wildcard origin can never combine with `allow-credentials` (2026-09-02). |
 | BE-013 | 2 | P1 | REVIEW | Extra/practice game endpoints | Non-daily sessions; **separate stats**, never affect daily streak. |
 | BE-014 | 2 | P1 | TODO | Category opt-in + allow-repeats logic | Filter pool by user prefs; respect repeats flag in selection. |
 | BE-015 | 2 | P2 | REVIEW | Profile & preferences API | Read/write settings; display-name for leaderboards. |
