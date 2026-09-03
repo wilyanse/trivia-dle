@@ -120,6 +120,16 @@ export function Settings() {
 
   const initials = initialsFor(name || me.display_name, me.email);
   const activeCount = opted.size;
+  const allOn = categories != null && categories.length > 0 && activeCount === categories.length;
+
+  const toggleAll = () => {
+    setSaved(false);
+    if (allOn) {
+      setOpted(new Set());
+    } else if (categories) {
+      setOpted(new Set(categories.map((c) => c.name)));
+    }
+  };
 
   return (
     <div className="container" style={{ padding: "28px 20px 48px" }}>
@@ -168,7 +178,14 @@ export function Settings() {
         <div className="stack" style={{ gap: 14 }}>
           <div className="spread">
             <span className="eyebrow">Category opt-in</span>
-            <span style={{ fontSize: 13, color: "var(--muted-2)" }}>{activeCount} of {categories?.length ?? 0} active</span>
+            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <span style={{ fontSize: 13, color: "var(--muted-2)" }}>{activeCount} of {categories?.length ?? 0} active</span>
+              {categories && categories.length > 0 && (
+                <button type="button" className="btn btn-secondary" style={{ height: 30, padding: "0 12px", fontSize: 12 }} onClick={toggleAll}>
+                  {allOn ? "Deselect all" : "Select all"}
+                </button>
+              )}
+            </div>
           </div>
           {!categories || categories.length === 0 ? (
             <EmptyState>No categories available yet.</EmptyState>
