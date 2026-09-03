@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Routes, Route, Navigate, useLocation, Link } from "react-router-dom";
 import { Header } from "./components/Header";
+import { BottomNav } from "./components/BottomNav";
 import { StatsModal } from "./components/StatsModal";
 import { DailyGame, type TodaySummary } from "./screens/DailyGame";
 import { Practice } from "./screens/Practice";
@@ -79,6 +80,8 @@ export default function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
+
+      {!isAuth && <BottomNav />}
 
       {!isAuth && (
         <footer style={{ borderTop: "1px solid var(--border)", padding: "20px", marginTop: 8 }}>

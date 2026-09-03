@@ -223,6 +223,35 @@ textarea.input { height: auto; min-height: 80px; padding: 12px 14px; resize: ver
   .only-mobile { display: none !important; }
 }
 
+/* Mobile bottom tab bar */
+.bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 10;
+  display: flex;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.bottom-nav-tab {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 8px 0 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  text-decoration: none;
+}
+.bottom-nav-tab.active { color: var(--accent); }
+@media (max-width: 640px) {
+  .app-shell { padding-bottom: calc(56px + env(safe-area-inset-bottom, 0px)); }
+}
+
 /* Daily board: single column on mobile, board + side rail on desktop */
 .board-layout { display: grid; grid-template-columns: 1fr; gap: 22px; align-items: start; }
 .board-main { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
