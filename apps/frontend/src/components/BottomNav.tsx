@@ -3,9 +3,9 @@ import { HomeIcon, TargetIcon, ListIcon, GearIcon } from "./icons";
 
 const tabs = [
   { to: "/", label: "Daily", icon: HomeIcon, end: true },
-  { to: "/practice", label: "Practice", icon: TargetIcon },
-  { to: "/topics", label: "Topics", icon: ListIcon },
-  { to: "/settings", label: "Settings", icon: GearIcon },
+  { to: "/practice", label: "Practice", icon: TargetIcon, end: false },
+  { to: "/topics", label: "Topics", icon: ListIcon, end: false },
+  { to: "/settings", label: "Settings", icon: GearIcon, end: false },
 ] as const;
 
 export function BottomNav() {
