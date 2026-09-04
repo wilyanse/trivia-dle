@@ -72,3 +72,28 @@ export function activeCells(typed: string, total: number): Cell[] {
   }
   return cells;
 }
+
+/** Hard-mode variant: locked positions show as correct; user input fills the rest. */
+export function activeCellsHardMode(
+  userInput: string,
+  total: number,
+  locked: (string | null)[],
+): Cell[] {
+  const cells: Cell[] = [];
+  let ui = 0;
+  let cursorPlaced = false;
+  for (let i = 0; i < total; i++) {
+    if (locked[i]) {
+      cells.push({ char: locked[i]!, state: "correct" });
+    } else if (ui < userInput.length) {
+      cells.push({ char: userInput[ui], state: "input" });
+      ui++;
+    } else if (!cursorPlaced) {
+      cells.push({ char: "", state: "cursor" });
+      cursorPlaced = true;
+    } else {
+      cells.push({ char: "", state: "empty" });
+    }
+  }
+  return cells;
+}

@@ -4,10 +4,11 @@
    owns loading, persistence, submission, and the terminal UI. Grading is server-side. */
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { GuessRow, activeCells, type Cell } from "./GuessGrid";
+import { GuessRow, activeCells, activeCellsHardMode, type Cell } from "./GuessGrid";
 import { Keyboard } from "./Keyboard";
 import { LockIcon } from "./icons";
 import { coreLetters, keyboardFromGuesses } from "../game/logic";
+import { getHardMode, computeConstraints, mergeWithLocked, validateHardMode } from "../game/hardMode";
 import type { GameStatus, GuessView } from "../api/types";
 
 /** Fields common to DailyState and PracticeState that the board needs to render. */
@@ -34,6 +35,8 @@ interface GameBoardProps {
 export function GameBoard({ state, submitting, guessError, onSubmit, questionLabel = "THE QUESTION" }: GameBoardProps) {
   const [typed, setTyped] = useState("");
   const [typedGuess1, setTypedGuess1] = useState("");
+  const [localError, setLocalError] = useState<string | null>(null);
+  const [hardMode] = useState(getHardMode);
 
   const structureReady = state.lens != null;
   const total = useMemo(() => (state.lens ? state.lens.reduce((a, b) => a + b, 0) : 0), [state.lens]);
@@ -42,11 +45,19 @@ export function GameBoard({ state, submitting, guessError, onSubmit, questionLab
   const kb = useMemo(() => keyboardFromGuesses(state.guesses), [state.guesses]);
   const guessNo = state.guess_number;
 
+  const constraints = useMemo(
+    () => (hardMode && phase === "grid" ? computeConstraints(state.guesses) : null),
+    [hardMode, phase, state.guesses],
+  );
+  const lockedCount = constraints ? constraints.locked.filter(Boolean).length : 0;
+  const maxUserInput = total - lockedCount;
+
   // Clear the in-flight input whenever the server records a new guess (or resets round).
   const guessCount = state.guesses.length;
   useEffect(() => {
     setTyped("");
     setTypedGuess1("");
+    setLocalError(null);
   }, [guessCount]);
 
   const submitGuess1 = useCallback(() => {
@@ -56,18 +67,29 @@ export function GameBoard({ state, submitting, guessError, onSubmit, questionLab
   }, [inProgress, submitting, typedGuess1, onSubmit]);
 
   const submitGrid = useCallback(() => {
-    if (!inProgress || submitting || typed.length !== total || total === 0) return;
-    onSubmit(typed);
-  }, [inProgress, submitting, typed, total, onSubmit]);
+    if (!inProgress || submitting) return;
+    if (constraints) {
+      if (typed.length !== maxUserInput) return;
+      const full = mergeWithLocked(typed, constraints.locked);
+      const err = validateHardMode(full, constraints);
+      if (err) { setLocalError(err); return; }
+      onSubmit(full);
+    } else {
+      if (typed.length !== total || total === 0) return;
+      onSubmit(typed);
+    }
+  }, [inProgress, submitting, typed, total, constraints, maxUserInput, onSubmit]);
 
   const onKey = useCallback(
     (key: string) => {
       if (!inProgress || submitting) return;
+      setLocalError(null);
+      const max = constraints ? maxUserInput : total;
       if (key === "BACK") setTyped((t) => t.slice(0, -1));
       else if (key === "ENTER") submitGrid();
-      else if (/^[A-Z]$/.test(key)) setTyped((t) => (t.length < total ? t + key : t));
+      else if (/^[A-Z]$/.test(key)) setTyped((t) => (t.length < max ? t + key : t));
     },
-    [inProgress, submitting, submitGrid, total],
+    [inProgress, submitting, submitGrid, total, constraints, maxUserInput],
   );
 
   // Physical keyboard while in the grid phase.
@@ -167,10 +189,10 @@ export function GameBoard({ state, submitting, guessError, onSubmit, questionLab
       {inProgress && phase === "grid" && (
         <div className="stack" style={{ gap: 10 }}>
           <span className="mono" style={{ fontSize: 11, letterSpacing: "0.1em", color: "var(--accent)" }}>
-            Guess {guessNo} · your turn
+            Guess {guessNo} · your turn{hardMode ? " · hard" : ""}
           </span>
           <GuessRow
-            cells={activeCells(typed, total)}
+            cells={constraints ? activeCellsHardMode(typed, total, constraints.locked) : activeCells(typed, total)}
             lens={state.lens ?? []}
             article={state.article}
             templates={state.word_templates}
@@ -179,10 +201,10 @@ export function GameBoard({ state, submitting, guessError, onSubmit, questionLab
         </div>
       )}
 
-      {/* per-guess error (length, rate-limit, already finished, network) */}
-      {guessError && (
+      {/* per-guess error (hard-mode validation, length, rate-limit, network) */}
+      {(localError || guessError) && (
         <div role="alert" style={{ fontSize: 13, color: "var(--danger)", background: "var(--danger-bg)", padding: "10px 14px", borderRadius: 12 }}>
-          {guessError}
+          {localError || guessError}
         </div>
       )}
 
