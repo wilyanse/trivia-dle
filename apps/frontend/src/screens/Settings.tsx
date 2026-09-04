@@ -6,6 +6,7 @@ import { ApiError } from "../api/client";
 import type { CategoryView, MeView } from "../api/types";
 import { UserIcon } from "../components/icons";
 import { LoadingState, ErrorState, EmptyState, Spinner } from "../components/states";
+import { getHardMode, setHardMode } from "../game/hardMode";
 
 function initialsFor(name: string | null, email: string | null): string {
   const n = name?.trim();
@@ -16,6 +17,25 @@ function initialsFor(name: string | null, email: string | null): string {
 
 export function Settings() {
   const { isAuthenticated, logout } = useAuth();
+
+  const [hardModeOn, setHardModeOn] = useState(getHardMode);
+  const toggleHardMode = () => {
+    const next = !hardModeOn;
+    setHardModeOn(next);
+    setHardMode(next);
+  };
+
+  const hardModeCard = (
+    <div className="card" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16 }}>
+      <div className="stack" style={{ gap: 2 }}>
+        <span style={{ fontSize: 15, fontWeight: 700 }}>Hard mode</span>
+        <span style={{ fontSize: 12, color: "var(--muted-2)" }}>Correct letters are locked in place. Present letters must be reused.</span>
+      </div>
+      <button className="switch" data-on={hardModeOn} onClick={toggleHardMode} aria-pressed={hardModeOn} aria-label="Hard mode">
+        <span className="knob" />
+      </button>
+    </div>
+  );
 
   const [me, setMe] = useState<MeView | null>(null);
   const [categories, setCategories] = useState<CategoryView[] | null>(null);
@@ -91,13 +111,16 @@ export function Settings() {
           <span className="kicker">SETTINGS / PROFILE</span>
           <h1>Sign in to manage your profile</h1>
         </div>
-        <div className="card" style={{ display: "flex", flexDirection: "column", gap: 14, alignItems: "flex-start" }}>
-          <span style={{ fontSize: 14, color: "var(--muted)" }}>
-            You're playing as a guest. Create an account to set a display name, choose categories, and keep your stats across devices.
-          </span>
-          <Link to="/login" className="btn btn-primary" style={{ padding: "0 22px", textDecoration: "none" }}>
-            <UserIcon /> Sign up or log in
-          </Link>
+        <div className="stack" style={{ gap: 16 }}>
+          {hardModeCard}
+          <div className="card" style={{ display: "flex", flexDirection: "column", gap: 14, alignItems: "flex-start" }}>
+            <span style={{ fontSize: 14, color: "var(--muted)" }}>
+              You're playing as a guest. Create an account to set a display name, choose categories, and keep your stats across devices.
+            </span>
+            <Link to="/login" className="btn btn-primary" style={{ padding: "0 22px", textDecoration: "none" }}>
+              <UserIcon /> Sign up or log in
+            </Link>
+          </div>
         </div>
       </div>
     );
@@ -173,6 +196,8 @@ export function Settings() {
               <span className="knob" />
             </button>
           </div>
+
+          {hardModeCard}
         </div>
 
         <div className="stack" style={{ gap: 14 }}>
